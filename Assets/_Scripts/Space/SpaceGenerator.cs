@@ -9,7 +9,7 @@ public class SpaceGenerator : MonoBehaviour
     #region Generation Settings
     [Header("Chunk Settings")]
     [SerializeField] private int chunkSize = 100;
-    [SerializeField] private int renderDistance = 3; // Chunks autour du joueur
+    [SerializeField] private int renderDistance = 3;
 
     [Header("Planet Prefabs")]
     [SerializeField] private GameObject aquaticPlanetPrefab;
@@ -56,17 +56,14 @@ public class SpaceGenerator : MonoBehaviour
 
     private void InitializeSpaceGenerator()
     {
-        // Find player
         var shipController = FindObjectOfType<ShipController>();
         if (shipController != null)
         {
             playerTransform = shipController.transform;
         }
 
-        // Generate background
         GenerateStarField();
 
-        // Generate initial chunks
         if (playerTransform != null)
         {
             currentPlayerChunk = WorldToChunkCoord(playerTransform.position);
@@ -92,7 +89,6 @@ public class SpaceGenerator : MonoBehaviour
     {
         List<Vector2Int> chunksToLoad = new List<Vector2Int>();
 
-        // Calculer les chunks à charger
         for (int x = -renderDistance; x <= renderDistance; x++)
         {
             for (int y = -renderDistance; y <= renderDistance; y++)
@@ -106,7 +102,6 @@ public class SpaceGenerator : MonoBehaviour
             }
         }
 
-        // Charger les chunks
         foreach (var chunkCoord in chunksToLoad)
         {
             await GenerateChunk(chunkCoord);
@@ -124,21 +119,19 @@ public class SpaceGenerator : MonoBehaviour
             planets = new List<GameObject>()
         };
 
-        // Générer les planètes dans ce chunk
         Vector2 chunkWorldPos = ChunkToWorldCoord(chunkCoord);
 
         var planetsInChunk = UniverseManager.Instance.GetPlanetsInRadius(
             chunkWorldPos,
-            chunkSize * 0.707f // Diagonale du chunk
+            chunkSize * 0.707f
         );
 
         foreach (var planetData in planetsInChunk)
         {
-            // Vérifier si la planète est bien dans ce chunk
             Vector2Int planetChunk = WorldToChunkCoord(planetData.worldPosition);
             if (planetChunk == chunkCoord)
             {
-                GameObject planetObj = InstantiatePlanet(planetData);
+                GameObject planetObj = InstantiatePlanet(planetData); // ✅ UTILISER LA BONNE MÉTHODE
                 if (planetObj != null)
                 {
                     chunk.planets.Add(planetObj);
@@ -154,24 +147,25 @@ public class SpaceGenerator : MonoBehaviour
 
     private GameObject InstantiatePlanet(PlanetData planetData)
     {
-        GameObject prefab = GetPlanetPrefab(planetData.planetType);
+        GameObject prefab = GetPlanetPrefab(planetData.planetType); // ✅ UTILISER GetPlanetPrefab
 
         if (prefab == null)
         {
-            Debug.LogWarning($"No prefab for planet type: {planetData.planetType}");
+            Debug.LogWarning($"No prefab found for planet type: {planetData.planetType}");
             return null;
         }
 
         GameObject planetObj = Instantiate(prefab, planetData.worldPosition, Quaternion.identity, transform);
         planetObj.name = planetData.planetName;
 
-        // Ajouter un component pour stocker les données
-        PlanetObject planetComponent = planetObj.AddComponent<PlanetObject>();
-        planetComponent.planetData = planetData;
-
-        // Scale basé sur la taille
         float scale = GetPlanetScale(planetData.size);
         planetObj.transform.localScale = Vector3.one * scale;
+
+        PlanetObject planetComponent = planetObj.GetComponent<PlanetObject>();
+        if (planetComponent != null)
+        {
+            planetComponent.Data = planetData;
+        }
 
         return planetObj;
     }
@@ -226,7 +220,6 @@ public class SpaceGenerator : MonoBehaviour
 
         SpaceChunk chunk = chunkDictionary[chunkCoord];
 
-        // Détruire tous les objets du chunk
         foreach (var planetObj in chunk.planets)
         {
             if (planetObj != null)
@@ -247,8 +240,6 @@ public class SpaceGenerator : MonoBehaviour
             starField.name = "StarField";
             starField.transform.SetParent(transform);
         }
-
-        // TODO: Ajouter un shader procédural pour les étoiles en background
     }
 
     #region Coordinate Conversion
@@ -288,9 +279,9 @@ public class SpaceGenerator : MonoBehaviour
                 if (planetObj != null)
                 {
                     var planetComponent = planetObj.GetComponent<PlanetObject>();
-                    if (planetComponent != null)
+                    if (planetComponent != null && planetComponent.Data != null) // ✅ UTILISER .Data
                     {
-                        visiblePlanets.Add(planetComponent.planetData);
+                        visiblePlanets.Add(planetComponent.Data); // ✅ UTILISER .Data
                     }
                 }
             }
@@ -306,7 +297,6 @@ public class SpaceGenerator : MonoBehaviour
         if (!Application.isPlaying)
             return;
 
-        // Draw loaded chunks
         Gizmos.color = Color.green;
         foreach (var chunkCoord in loadedChunks)
         {
@@ -314,7 +304,6 @@ public class SpaceGenerator : MonoBehaviour
             Gizmos.DrawWireCube(worldPos, Vector2.one * chunkSize);
         }
 
-        // Draw current player chunk
         if (playerTransform != null)
         {
             Gizmos.color = Color.yellow;
@@ -330,21 +319,5 @@ public class SpaceChunk
 {
     public Vector2Int coordinate;
     public List<GameObject> planets;
-}
-
-public class PlanetObject : MonoBehaviour
-{
-    public PlanetData planetData;
-
-    private void OnMouseEnter()
-    {
-        // TODO: Show planet info UI
-        Debug.Log($"Hovering: {planetData.planetName}");
-    }
-
-    private void OnMouseExit()
-    {
-        // TODO: Hide planet info UI
-    }
 }
 #endregion

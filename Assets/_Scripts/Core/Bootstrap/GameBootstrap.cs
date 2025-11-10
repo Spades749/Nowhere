@@ -9,13 +9,14 @@ public class GameBootstrap : MonoBehaviour
     [SerializeField] private bool autoLoadMainMenu = true;
 
     [Header("Game Settings")]
-    [SerializeField] private int targetFrameRate = 60;
+    [SerializeField] private int targetFrameRate = 240;
     [SerializeField] private bool vSyncEnabled = true;
 
     [Header("Prefabs")]
     [SerializeField] private GameObject gameManagerPrefab;
     [SerializeField] private GameObject universeManagerPrefab;
     [SerializeField] private GameObject saveManagerPrefab;
+    [SerializeField] private GameObject gameSceneManagerPrefab; // RENOMMÉ
 
     private bool isInitialized = false;
 
@@ -46,7 +47,7 @@ public class GameBootstrap : MonoBehaviour
 
     private void InitializeManagers()
     {
-        // PlayerPreferences (singleton auto-créé)
+        // PlayerPreferences
         if (PlayerPreferences.Instance == null)
         {
             Debug.LogError("GameBootstrap: PlayerPreferences failed!");
@@ -59,24 +60,29 @@ public class GameBootstrap : MonoBehaviour
             Debug.Log("GameBootstrap: GameManager instantiated");
         }
 
-        // UniverseManager (NOUVEAU)
+        // UniverseManager
         if (universeManagerPrefab != null && UniverseManager.Instance == null)
         {
             Instantiate(universeManagerPrefab);
             Debug.Log("GameBootstrap: UniverseManager instantiated");
         }
 
-        // SaveManager (NOUVEAU)
+        // SaveManager
         if (saveManagerPrefab != null && SaveManager.Instance == null)
         {
             Instantiate(saveManagerPrefab);
             Debug.Log("GameBootstrap: SaveManager instantiated");
         }
 
-        // SceneManager
-        if (SceneManager.instance == null)
+        // GameSceneManager
+        if (gameSceneManagerPrefab != null && GameSceneManager.Instance == null)
         {
-            Debug.LogError("GameBootstrap: SceneManager not found!");
+            Instantiate(gameSceneManagerPrefab);
+            Debug.Log("GameBootstrap: GameSceneManager instantiated");
+        }
+        else
+        {
+            Debug.LogError("GameBootstrap: GameSceneManager prefab not assigned!");
         }
 
         isInitialized = true;
@@ -86,13 +92,13 @@ public class GameBootstrap : MonoBehaviour
     {
         await UniTask.WaitUntil(() => isInitialized);
 
-        if (SceneManager.instance == null)
+        if (GameSceneManager.Instance == null)
         {
-            Debug.LogError("Cannot load MainMenu: SceneManager is null");
+            Debug.LogError("Cannot load MainMenu: GameSceneManager is null");
             return;
         }
 
-        if (SceneManager.instance.IsSceneLoaded(mainMenuSceneName))
+        if (GameSceneManager.Instance.IsSceneLoaded(mainMenuSceneName))
         {
             Debug.LogWarning($"MainMenu already loaded");
             return;
@@ -100,7 +106,7 @@ public class GameBootstrap : MonoBehaviour
 
         Debug.Log($"Loading MainMenu: {mainMenuSceneName}");
 
-        var loadOp = UnityEngine.SceneManagement.SceneManager.LoadSceneAsync(
+        var loadOp = SceneManager.LoadSceneAsync(
             mainMenuSceneName,
             LoadSceneMode.Additive
         );

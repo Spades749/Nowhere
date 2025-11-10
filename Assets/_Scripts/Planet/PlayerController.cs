@@ -7,58 +7,31 @@ public class PlayerController : MonoBehaviour
     #region Components
     private Rigidbody2D rb;
     private PlayerInput playerInput;
-
-    private InputAction moveAction;
-    private InputAction jumpAction;
-    private InputAction interactAction;
-    private InputAction mineAction;
     #endregion
 
     #region Movement Settings
     [Header("Movement")]
     [SerializeField] private float moveSpeed = 8f;
     [SerializeField] private float acceleration = 50f;
-    [SerializeField] private float deceleration = 50f;
-    [SerializeField] private float airControl = 0.5f;
-
-    private float moveInput;
-    private float currentVelocityX;
     #endregion
 
     #region Jump Settings
     [Header("Jump")]
     [SerializeField] private float jumpForce = 15f;
-    [SerializeField] private float fallMultiplier = 2.5f;
-    [SerializeField] private float lowJumpMultiplier = 2f;
     [SerializeField] private int maxJumps = 1;
-
-    private int jumpsRemaining;
-    private bool isJumpPressed;
-    #endregion
-
-    #region Ground Check
-    [Header("Ground Check")]
     [SerializeField] private Transform groundCheck;
-    [SerializeField] private Vector2 groundCheckSize = new Vector2(0.8f, 0.1f);
+    [SerializeField] private float groundCheckRadius = 0.2f;
     [SerializeField] private LayerMask groundLayer;
+    #endregion
 
+    #region Input State
+    private Vector2 moveInput;
+    private bool jumpPressed;
+    #endregion
+
+    #region Jump State
+    private int jumpsRemaining;
     private bool isGrounded;
-    private bool wasGrounded;
-    #endregion
-
-    #region Mining & Interaction
-    [Header("Mining")]
-    [SerializeField] private float miningRange = 2f;
-    [SerializeField] private float miningCooldown = 0.5f;
-    [SerializeField] private LayerMask tileLayer;
-
-    private float lastMineTime;
-    #endregion
-
-    #region Sprite
-    [Header("Visuals")]
-    [SerializeField] private SpriteRenderer spriteRenderer;
-    [SerializeField] private bool flipSpriteOnDirection = true;
     #endregion
 
     private void Awake()
@@ -66,262 +39,131 @@ public class PlayerController : MonoBehaviour
         rb = GetComponent<Rigidbody2D>();
         playerInput = GetComponent<PlayerInput>();
 
+        if (rb == null)
+        {
+            Debug.LogError("Rigidbody2D not found on PlayerController!");
+        }
+
         if (playerInput == null)
         {
-            playerInput = gameObject.AddComponent<PlayerInput>();
+            Debug.LogError("PlayerInput not found on PlayerController!");
         }
 
-        if (spriteRenderer == null)
+        if (groundCheck == null)
         {
-            spriteRenderer = GetComponentInChildren<SpriteRenderer>();
+            Debug.LogWarning("GroundCheck not assigned! Creating default...");
+            GameObject groundCheckObj = new GameObject("GroundCheck");
+            groundCheckObj.transform.SetParent(transform);
+            groundCheckObj.transform.localPosition = new Vector3(0, -0.5f, 0);
+            groundCheck = groundCheckObj.transform;
         }
 
-        SetupInputActions();
+        jumpsRemaining = maxJumps;
     }
 
     private void OnEnable()
     {
-        if (moveAction != null) moveAction.Enable();
-        if (jumpAction != null) jumpAction.Enable();
-        if (interactAction != null) interactAction.Enable();
-        if (mineAction != null) mineAction.Enable();
+        if (playerInput != null)
+        {
+            var actions = playerInput.actions;
+            if (actions != null)
+            {
+                actions["Move"].performed += OnMove;
+                actions["Move"].canceled += OnMove;
+                actions["Jump"].performed += OnJump;
+            }
+        }
     }
 
     private void OnDisable()
     {
-        if (moveAction != null) moveAction.Disable();
-        if (jumpAction != null) jumpAction.Disable();
-        if (interactAction != null) interactAction.Disable();
-        if (mineAction != null) mineAction.Disable();
-    }
-
-    private void SetupInputActions()
-    {
-        if (playerInput.actions == null)
+        if (playerInput != null)
         {
-            Debug.LogError("PlayerInput actions asset is not assigned!");
-            return;
-        }
-
-        moveAction = playerInput.actions["Move"];
-        jumpAction = playerInput.actions["Jump"];
-        interactAction = playerInput.actions["Interact"];
-        mineAction = playerInput.actions["Mine"];
-
-        if (jumpAction != null)
-        {
-            jumpAction.performed += OnJumpPerformed;
-            jumpAction.canceled += OnJumpCanceled;
-        }
-
-        if (interactAction != null)
-        {
-            interactAction.performed += OnInteractPerformed;
-        }
-
-        if (mineAction != null)
-        {
-            mineAction.performed += OnMinePerformed;
+            var actions = playerInput.actions;
+            if (actions != null)
+            {
+                actions["Move"].performed -= OnMove;
+                actions["Move"].canceled -= OnMove;
+                actions["Jump"].performed -= OnJump;
+            }
         }
     }
 
     private void Update()
     {
-        if (GameManager.Instance.CurrentState != GameManager.GameState.PlanetExploration)
-            return;
-
-        // Read input
-        if (moveAction != null)
+        if (playerInput == null || rb == null)
         {
-            moveInput = moveAction.ReadValue<Vector2>().x;
+            return;
         }
 
-        // Check ground
-        CheckGround();
-
-        // Handle sprite flip
-        HandleSpriteFlip();
+        UpdateGroundCheck();
+        HandleJump();
     }
 
     private void FixedUpdate()
     {
-        if (GameManager.Instance.CurrentState != GameManager.GameState.PlanetExploration)
+        if (playerInput == null || rb == null)
+        {
             return;
+        }
 
         HandleMovement();
-        HandleGravity();
     }
 
+    #region Input Callbacks
+    private void OnMove(InputAction.CallbackContext context)
+    {
+        moveInput = context.ReadValue<Vector2>();
+    }
+
+    private void OnJump(InputAction.CallbackContext context)
+    {
+        jumpPressed = true;
+    }
+    #endregion
+
+    #region Movement
     private void HandleMovement()
     {
-        float targetVelocityX = moveInput * moveSpeed;
-        float accel = isGrounded ? acceleration : acceleration * airControl;
-
-        currentVelocityX = Mathf.MoveTowards(
-            rb.linearVelocity.x,
-            targetVelocityX,
-            accel * Time.fixedDeltaTime
-        );
-
-        rb.linearVelocity = new Vector2(currentVelocityX, rb.linearVelocity.y);
+        float targetVelocityX = moveInput.x * moveSpeed;
+        float velocityX = Mathf.Lerp(rb.linearVelocity.x, targetVelocityX, acceleration * Time.fixedDeltaTime);
+        rb.linearVelocity = new Vector2(velocityX, rb.linearVelocity.y);
     }
+    #endregion
 
-    private void HandleGravity()
+    #region Jump
+    private void UpdateGroundCheck()
     {
-        // Better jump physics (feel)
-        if (rb.linearVelocity.y < 0)
-        {
-            // Falling faster
-            rb.linearVelocity += Vector2.up * Physics2D.gravity.y * (fallMultiplier - 1) * Time.fixedDeltaTime;
-        }
-        else if (rb.linearVelocity.y > 0 && !isJumpPressed)
-        {
-            // Short jump when releasing button
-            rb.linearVelocity += Vector2.up * Physics2D.gravity.y * (lowJumpMultiplier - 1) * Time.fixedDeltaTime;
-        }
-    }
+        if (groundCheck == null)
+            return;
 
-    private void CheckGround()
-    {
-        wasGrounded = isGrounded;
+        isGrounded = Physics2D.OverlapCircle(groundCheck.position, groundCheckRadius, groundLayer);
 
-        if (groundCheck != null)
-        {
-            isGrounded = Physics2D.OverlapBox(
-                groundCheck.position,
-                groundCheckSize,
-                0f,
-                groundLayer
-            );
-        }
-        else
-        {
-            isGrounded = Physics2D.OverlapCircle(
-                transform.position + Vector3.down * 0.5f,
-                0.5f,
-                groundLayer
-            );
-        }
-
-        // Reset jumps when landing
-        if (isGrounded && !wasGrounded)
+        if (isGrounded)
         {
             jumpsRemaining = maxJumps;
         }
     }
 
-    private void HandleSpriteFlip()
+    private void HandleJump()
     {
-        if (!flipSpriteOnDirection || spriteRenderer == null)
-            return;
-
-        if (moveInput > 0.1f)
+        if (jumpPressed && jumpsRemaining > 0)
         {
-            spriteRenderer.flipX = false;
+            rb.linearVelocity = new Vector2(rb.linearVelocity.x, jumpForce);
+            jumpsRemaining--;
+            jumpPressed = false;
         }
-        else if (moveInput < -0.1f)
-        {
-            spriteRenderer.flipX = true;
-        }
-    }
 
-    #region Input Callbacks
-    private void OnJumpPerformed(InputAction.CallbackContext context)
-    {
-        if (jumpsRemaining > 0)
-        {
-            Jump();
-        }
-    }
-
-    private void OnJumpCanceled(InputAction.CallbackContext context)
-    {
-        isJumpPressed = false;
-    }
-
-    private void Jump()
-    {
-        isJumpPressed = true;
-        jumpsRemaining--;
-
-        // Reset vertical velocity for consistent jump height
-        rb.linearVelocity = new Vector2(rb.linearVelocity.x, 0f);
-        rb.AddForce(Vector2.up * jumpForce, ForceMode2D.Impulse);
-
-        Debug.Log($"Jump! (Remaining: {jumpsRemaining})");
-    }
-
-    private void OnInteractPerformed(InputAction.CallbackContext context)
-    {
-        // TODO: Implement interaction with objects (chests, NPCs, etc.)
-        Debug.Log("Interact!");
-    }
-
-    private void OnMinePerformed(InputAction.CallbackContext context)
-    {
-        if (Time.time - lastMineTime < miningCooldown)
-            return;
-
-        MineTile();
-        lastMineTime = Time.time;
+        jumpPressed = false;
     }
     #endregion
 
-    #region Mining
-    private void MineTile()
-    {
-        // Raycast pour trouver le tile le plus proche
-        Vector2 mousePos = Camera.main.ScreenToWorldPoint(Input.mousePosition);
-        Vector2 direction = (mousePos - (Vector2)transform.position).normalized;
-
-        RaycastHit2D hit = Physics2D.Raycast(
-            transform.position,
-            direction,
-            miningRange,
-            tileLayer
-        );
-
-        if (hit.collider != null)
-        {
-            Debug.Log($"Mining tile at {hit.point}");
-
-            // TODO: Détruire le tile et ajouter ressource à l'inventaire
-            // PlanetChunkManager.Instance.DestroyTileAt(hit.point);
-            // InventorySystem.Instance.AddResource(resourceType, 1);
-        }
-    }
-    #endregion
-
-    #region Public API
-    public void SetPosition(Vector2 position)
-    {
-        transform.position = position;
-    }
-
-    public Vector2 GetPosition()
-    {
-        return transform.position;
-    }
-
-    public bool IsGrounded()
-    {
-        return isGrounded;
-    }
-    #endregion
-
-    #region Gizmos
     private void OnDrawGizmosSelected()
     {
-        // Draw ground check
         if (groundCheck != null)
         {
             Gizmos.color = isGrounded ? Color.green : Color.red;
-            Gizmos.DrawWireCube(groundCheck.position, groundCheckSize);
+            Gizmos.DrawWireSphere(groundCheck.position, groundCheckRadius);
         }
-
-        // Draw mining range
-        Gizmos.color = Color.yellow;
-        Gizmos.DrawWireSphere(transform.position, miningRange);
     }
-    #endregion
 }

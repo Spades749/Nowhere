@@ -1,0 +1,25 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 46f2ae72202ef3349a43c1d15dfacf0c, type: 3}
+  m_Name: ForestGenerator
+  m_EditorClassIdentifier: 
+  maxSteps: 20
+  stepDelay: 50
+  terrainFrequency: 0.025
+  terrainAmplitude: 0.15
+  baseHeight: 0.4
+  treeFrequency: 0.4
+  bushFrequency: 0.6
+  flowerFrequency: 0.3
+  minTreeSpacing: 3
+  lakeChance: 0.02
+  lakeRadius: 6

@@ -6,8 +6,23 @@ EditorBuildSettings:
   serializedVersion: 2
   m_Scenes:
   - enabled: 1
-    path: Assets/_Scenes/SampleScene.unity
-    guid: 8c9cfa26abfee488c85f1582747f6a02
+    path: Assets/_Scenes/Bootstrap/Bootstrap.unity
+    guid: 83858e4d625d6a348ab186953a77b541
+  - enabled: 1
+    path: Assets/_Scenes/Menu/MainMenu.unity
+    guid: 1b08dfa92c0f0e1429425cc385491175
+  - enabled: 1
+    path: Assets/_Scenes/Core/SpaceExploration.unity
+    guid: 767d18150367f994ea095925ba6ece3d
+  - enabled: 1
+    path: Assets/_Scenes/Core/PlanetExploration.unity
+    guid: c636a8e2333830645979ec58f5f6257a
+  - enabled: 1
+    path: Assets/_Scenes/UI/InGameMenu.unity
+    guid: 2337dd7ca841c984384c591aba468c3a
+  - enabled: 1
+    path: Assets/_Scenes/UI/OptionsMenu.unity
+    guid: 55eda7201d03bb24893bf91325ddb9cd
   m_configObjects:
     com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 2bcd2660ca9b64942af0de543d8d7100, type: 3}
   m_UseUCBPForAssetBundles: 0

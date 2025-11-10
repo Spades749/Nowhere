@@ -8,7 +8,7 @@ public class PlanetGenerator : MonoBehaviour
 
     #region Planet Data
     [Header("Current Planet")]
-    [SerializeField] private PlanetData currentPlanet;
+    private PlanetData currentPlanet;
 
     public PlanetData CurrentPlanet => currentPlanet;
     #endregion
@@ -67,91 +67,72 @@ public class PlanetGenerator : MonoBehaviour
 
     private void Start()
     {
-        // Get planet data from GameManager
         if (GameManager.Instance != null && GameManager.Instance.CurrentPlanet != null)
         {
-            currentPlanet = GameManager.Instance.CurrentPlanet;
-
-            // Adjust size based on planet size enum
-            SetPlanetSizeFromData();
-
-            // Start generation
-            GeneratePlanet().Forget();
+            GeneratePlanet(GameManager.Instance.CurrentPlanet);
         }
         else
         {
-            Debug.LogError("No planet data found! Cannot generate planet.");
+            Debug.LogWarning("No planet data found in GameManager. Waiting for planet to be set.");
         }
     }
 
-    private void SetPlanetSizeFromData()
+    public void GeneratePlanet(PlanetData planetData)
     {
-        if (currentPlanet == null)
+        if (planetData == null)
+        {
+            Debug.LogError("Cannot generate null planet!");
             return;
-
-        switch (currentPlanet.size)
-        {
-            case PlanetSize.Small:
-                planetWidth = 256;
-                planetHeight = 256;
-                break;
-            case PlanetSize.Medium:
-                planetWidth = 512;
-                planetHeight = 512;
-                break;
-            case PlanetSize.Large:
-                planetWidth = 1024;
-                planetHeight = 1024;
-                break;
         }
 
-        Debug.Log($"Planet size set to: {planetWidth}x{planetHeight}");
+        currentPlanet = planetData;
+
+        int width = GetPlanetWidth(planetData.size);
+        int height = GetPlanetHeight(planetData.size);
+
+        planetWidth = width;
+        planetHeight = height;
+
+        Debug.Log($"Generating {planetData.planetType} planet: {planetData.planetName} ({width}x{height})");
+
+        GeneratePlanetAsync().Forget();
     }
 
-    public async UniTaskVoid GeneratePlanet()
+    private async UniTaskVoid GeneratePlanetAsync()
     {
-        if (isGenerating || isGenerated)
+        if (isGenerating)
         {
-            Debug.LogWarning("Planet is already being generated or has been generated!");
+            Debug.LogWarning("Already generating a planet!");
             return;
         }
 
         isGenerating = true;
-        OnGenerationStarted?.Invoke(currentPlanet);
+        isGenerated = false;
 
-        Debug.Log($"=== GENERATING PLANET: {currentPlanet.planetName} ===");
-        Debug.Log($"Type: {currentPlanet.planetType}");
-        Debug.Log($"Seed: {currentPlanet.planetSeed}");
-        Debug.Log($"Size: {planetWidth}x{planetHeight}");
+        OnGenerationStarted?.Invoke(currentPlanet);
 
         try
         {
-            // Initialize grid
-            await InitializeGrid();
+            await InitializeGrid(planetWidth, planetHeight);
             OnGenerationProgress?.Invoke(0.2f);
 
-            // Initialize chunk manager
             InitializeChunkManager();
             OnGenerationProgress?.Invoke(0.3f);
 
-            // Generate terrain based on planet type
             await GenerateTerrainByType();
             OnGenerationProgress?.Invoke(0.8f);
 
-            // Finalize generation
             await FinalizeGeneration();
-            OnGenerationProgress?.Invoke(1f);
+            OnGenerationProgress?.Invoke(1.0f);
 
             isGenerated = true;
             OnGenerationCompleted?.Invoke(currentPlanet);
 
-            Debug.Log($"=== PLANET GENERATED SUCCESSFULLY ===");
+            Debug.Log($"Planet generation completed: {currentPlanet.planetName}");
         }
         catch (Exception e)
         {
-            Debug.LogError($"Error generating planet: {e.Message}");
-            isGenerating = false;
-            throw;
+            Debug.LogError($"Error during planet generation: {e.Message}");
         }
         finally
         {
@@ -159,10 +140,32 @@ public class PlanetGenerator : MonoBehaviour
         }
     }
 
-    private async UniTask InitializeGrid()
+    private int GetPlanetWidth(PlanetSize size)
     {
-        planetGrid = new PlanetGrid(planetWidth, planetHeight, tileSize);
-        Debug.Log($"Grid initialized: {planetWidth}x{planetHeight}");
+        return size switch
+        {
+            PlanetSize.Small => 256,
+            PlanetSize.Medium => 512,
+            PlanetSize.Large => 1024,
+            _ => 512
+        };
+    }
+
+    private int GetPlanetHeight(PlanetSize size)
+    {
+        return size switch
+        {
+            PlanetSize.Small => 256,
+            PlanetSize.Medium => 512,
+            PlanetSize.Large => 1024,
+            _ => 512
+        };
+    }
+
+    private async UniTask InitializeGrid(int width, int height)
+    {
+        planetGrid = new PlanetGrid(width, height, tileSize);
+        Debug.Log($"Grid initialized: {width}x{height}");
         await UniTask.Yield();
     }
 
@@ -187,10 +190,8 @@ public class PlanetGenerator : MonoBehaviour
             return;
         }
 
-        // Initialize generator
         generator.Initialize(this, currentPlanet.planetSeed);
 
-        // Generate
         await generator.Generate();
     }
 
@@ -208,10 +209,8 @@ public class PlanetGenerator : MonoBehaviour
 
     private async UniTask FinalizeGeneration()
     {
-        // Post-processing, lighting, etc.
         await UniTask.Delay(100);
 
-        // Mark planet as visited
         if (currentPlanet != null)
         {
             currentPlanet.hasBeenVisited = true;
@@ -229,7 +228,6 @@ public class PlanetGenerator : MonoBehaviour
 
         planetGrid.SetTile(x, y, tileType);
 
-        // Notify chunk manager
         if (chunkManager != null)
         {
             chunkManager.UpdateTile(x, y, tileType);
@@ -257,7 +255,6 @@ public class PlanetGenerator : MonoBehaviour
         {
             AddTileToGrid(gridPos.x, gridPos.y, TileType.Air);
 
-            // Mark planet as modified
             if (currentPlanet != null)
             {
                 currentPlanet.hasModifications = true;
@@ -300,7 +297,6 @@ public class PlanetGrid
 
         tiles = new TileType[width, height];
 
-        // Initialize with air
         for (int x = 0; x < width; x++)
         {
             for (int y = 0; y < height; y++)

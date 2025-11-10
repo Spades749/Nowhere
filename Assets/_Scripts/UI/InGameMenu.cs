@@ -1,175 +1,85 @@
 using UnityEngine;
-using UnityEngine.InputSystem;
-using Cysharp.Threading.Tasks;
+using UnityEngine.UI;
+using Cysharp.Threading.Tasks; // ✅ AJOUTER CETTE LIGNE
 
 public class InGameMenu : MonoBehaviour
 {
-    private static float lastToggleTime = 0f;
-    private static float toggleCooldown = 0.3f;
+    [Header("UI References")]
+    [SerializeField] private GameObject menuPanel;
+    [SerializeField] private Button resumeButton;
+    [SerializeField] private Button optionsButton;
+    [SerializeField] private Button quitButton;
 
-    private PlayerInput playerInput;
-    private InputAction pauseAction;
-
-    private void Awake()
+    private void Start()
     {
-        playerInput = FindObjectOfType<PlayerInput>();
-        if (playerInput != null)
+        if (menuPanel != null)
         {
-            pauseAction = playerInput.actions["Pause"];
+            menuPanel.SetActive(false);
+        }
+
+        if (resumeButton != null)
+        {
+            resumeButton.onClick.AddListener(OnResumeClicked);
+        }
+
+        if (optionsButton != null)
+        {
+            optionsButton.onClick.AddListener(OnOptionsClicked);
+        }
+
+        if (quitButton != null)
+        {
+            quitButton.onClick.AddListener(OnQuitClicked);
         }
     }
 
-    private void OnEnable()
+    private void Update()
     {
-        if (pauseAction != null)
+        if (Input.GetKeyDown(KeyCode.Escape))
         {
-            pauseAction.performed += OnPausePerformed;
-            pauseAction.Enable();
+            ToggleMenu();
         }
     }
 
-    private void OnDisable()
+    private void ToggleMenu()
     {
-        if (pauseAction != null)
+        if (menuPanel != null)
         {
-            pauseAction.performed -= OnPausePerformed;
-            pauseAction.Disable();
-        }
-    }
+            bool isActive = !menuPanel.activeSelf;
+            menuPanel.SetActive(isActive);
 
-    private void OnPausePerformed(InputAction.CallbackContext context)
-    {
-        if (Time.unscaledTime - lastToggleTime > toggleCooldown)
-        {
-            ToggleInGameMenu();
-            lastToggleTime = Time.unscaledTime;
-        }
-    }
-
-    private void ToggleInGameMenu()
-    {
-        if (IsInGameMenuOpen())
-        {
-            CloseInGameMenu();
-        }
-        else
-        {
-            OpenInGameMenu();
-        }
-    }
-
-    private bool IsInGameMenuOpen()
-    {
-        UnityEngine.SceneManagement.Scene inGameMenuScene =
-            UnityEngine.SceneManagement.SceneManager.GetSceneByName("InGameMenu");
-        return inGameMenuScene.isLoaded;
-    }
-
-    public void OpenInGameMenu()
-    {
-        if (!IsInGameMenuOpen())
-        {
-            LoadInGameMenuCoroutine().Forget();
-        }
-    }
-
-    private async UniTaskVoid LoadInGameMenuCoroutine()
-    {
-        var loadOperation = UnityEngine.SceneManagement.SceneManager.LoadSceneAsync(
-            "InGameMenu",
-            UnityEngine.SceneManagement.LoadSceneMode.Additive
-        );
-
-        await loadOperation;
-
-        GameManager.Instance.PauseGame();
-
-        // Set canvas sorting order
-        Canvas[] canvases = FindObjectsOfType<Canvas>();
-        foreach (Canvas canvas in canvases)
-        {
-            if (canvas.gameObject.scene.name == "InGameMenu")
+            if (GameManager.Instance != null)
             {
-                canvas.sortingOrder = 100;
+                if (isActive)
+                {
+                    GameManager.Instance.PauseGame();
+                }
+                else
+                {
+                    GameManager.Instance.ResumeGame();
+                }
             }
         }
     }
 
-    public void CloseInGameMenu()
+    private void OnResumeClicked()
     {
-        if (IsInGameMenuOpen())
-        {
-            GameManager.Instance.ResumeGame();
+        ToggleMenu();
+    }
 
-            if (SceneManager.instance != null)
-            {
-                SceneManager.instance.CallSceneUnload("InGameMenu");
-            }
+    private void OnOptionsClicked()
+    {
+        if (GameSceneManager.Instance != null)
+        {
+            GameSceneManager.Instance.LoadOptions().Forget();
         }
     }
 
-    public void OpenOptions()
+    private void OnQuitClicked()
     {
-        Debug.Log("OpenOptions called");
-
-        if (SceneManager.instance != null)
+        if (GameManager.Instance != null)
         {
-            UnityEngine.SceneManagement.SceneManager.LoadSceneAsync(
-                "OptionsMenu",
-                UnityEngine.SceneManagement.LoadSceneMode.Additive
-            );
+            GameManager.Instance.QuitToMainMenu();
         }
-    }
-
-    public void ReturnToSpace()
-    {
-        Debug.Log("=== RETURN TO SPACE ===");
-
-        GameManager.Instance.ExitPlanet();
-
-        // Unload planet scene
-        if (SceneManager.instance != null)
-        {
-            SceneManager.instance.CallSceneUnload("PlanetExploration");
-        }
-
-        // Load space scene
-        TransitionToSpace().Forget();
-    }
-
-    private async UniTaskVoid TransitionToSpace()
-    {
-        await UniTask.Delay(100);
-
-        if (SceneManager.instance != null)
-        {
-            SceneManager.instance.CallSceneLoad(
-                "SpaceExploration",
-                UnityEngine.SceneManagement.LoadSceneMode.Additive
-            );
-        }
-
-        await UniTask.Delay(100);
-
-        GameManager.Instance.SetGameState(GameManager.GameState.SpaceExploration);
-        CloseInGameMenu();
-    }
-
-    public void QuitToMainMenu()
-    {
-        Debug.Log("=== QUIT TO MAIN MENU ===");
-
-        Time.timeScale = 1f;
-        Cursor.lockState = CursorLockMode.None;
-        Cursor.visible = true;
-
-        // Save game before quitting
-        if (SaveManager.Instance != null)
-        {
-            SaveManager.Instance.SaveGame("autosave").Forget();
-        }
-
-        // Unload all game scenes
-        UnityEngine.SceneManagement.SceneManager.LoadScene("MainMenu");
     }
 }

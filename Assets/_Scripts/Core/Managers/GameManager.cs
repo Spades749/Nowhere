@@ -1,16 +1,10 @@
 using UnityEngine;
-using System;
 using Cysharp.Threading.Tasks;
+using System;
 
 public class GameManager : MonoBehaviour
 {
     public static GameManager Instance { get; private set; }
-
-    #region Events
-    public event Action<GameState> OnGameStateChanged;
-    public event Action OnGamePaused;
-    public event Action OnGameResumed;
-    #endregion
 
     #region Game State
     public enum GameState
@@ -18,30 +12,45 @@ public class GameManager : MonoBehaviour
         MainMenu,
         SpaceExploration,
         PlanetExploration,
-        Paused,
-        Transition
+        InGameMenu,
+        Loading
     }
 
     [Header("Game State")]
     [SerializeField] private GameState currentState = GameState.MainMenu;
+
     public GameState CurrentState => currentState;
     #endregion
 
-    #region Current Context
-    [Header("Current Context")]
-    [SerializeField] private PlanetData currentPlanet;
-    [SerializeField] private ShipStats playerShip;
-
+    #region Current Planet
+    private PlanetData currentPlanet;
     public PlanetData CurrentPlanet => currentPlanet;
-    public ShipStats PlayerShip => playerShip;
     #endregion
 
-    #region Music
-    [Header("Music")]
-    [SerializeField] private AudioClip spaceMusic;
-    [SerializeField] private AudioClip planetMusic;
-    [SerializeField] private bool playMusicOnStart = true;
-    private bool musicStarted = false;
+    #region Nearby Planet (NOUVEAU)
+    private PlanetData nearbyPlanet;
+
+    public void SetNearbyPlanet(PlanetData planet)
+    {
+        nearbyPlanet = planet;
+        Debug.Log($"Nearby planet: {planet.planetName}");
+    }
+
+    public void ClearNearbyPlanet()
+    {
+        nearbyPlanet = null;
+    }
+
+    public PlanetData GetNearbyPlanet()
+    {
+        return nearbyPlanet;
+    }
+    #endregion
+
+    #region Events
+    public event Action<GameState> OnGameStateChanged;
+    public event Action<PlanetData> OnPlanetEntered;
+    public event Action OnPlanetExited;
     #endregion
 
     private void Awake()
@@ -50,7 +59,7 @@ public class GameManager : MonoBehaviour
         {
             Instance = this;
             DontDestroyOnLoad(gameObject);
-            Debug.Log("GameManager initialized for Nowhere");
+            Debug.Log($"GameManager initialized for {Application.productName}");
         }
         else
         {
@@ -58,151 +67,124 @@ public class GameManager : MonoBehaviour
         }
     }
 
-    private void Start()
-    {
-        if (playMusicOnStart && spaceMusic != null)
-        {
-            StartMusicWhenReady().Forget();
-        }
-    }
-
-    private async UniTaskVoid StartMusicWhenReady()
-    {
-        await UniTask.WaitUntil(() => AudioManager.Instance != null);
-
-        if (AudioManager.Instance != null && !musicStarted)
-        {
-            AudioManager.Instance.PlayMusic(spaceMusic);
-            musicStarted = true;
-            Debug.Log("Space music started!");
-        }
-    }
-
-    #region Game State Management
+    #region State Management
     public void SetGameState(GameState newState)
     {
         if (currentState == newState)
             return;
 
-        GameState previousState = currentState;
         currentState = newState;
-
-        switch (newState)
-        {
-            case GameState.MainMenu:
-                Time.timeScale = 1f;
-                Cursor.visible = true;
-                Cursor.lockState = CursorLockMode.None;
-                break;
-
-            case GameState.SpaceExploration:
-                Time.timeScale = 1f;
-                Cursor.visible = false;
-                Cursor.lockState = CursorLockMode.Locked;
-
-                if (previousState != GameState.PlanetExploration)
-                {
-                    PlaySpaceMusic();
-                }
-                break;
-
-            case GameState.PlanetExploration:
-                Time.timeScale = 1f;
-                Cursor.visible = false;
-                Cursor.lockState = CursorLockMode.Locked;
-                PlayPlanetMusic();
-                break;
-
-            case GameState.Paused:
-                Time.timeScale = 0f;
-                Cursor.visible = true;
-                Cursor.lockState = CursorLockMode.None;
-                OnGamePaused?.Invoke();
-                break;
-
-            case GameState.Transition:
-                Time.timeScale = 1f;
-                Cursor.visible = false;
-                Cursor.lockState = CursorLockMode.Locked;
-                break;
-        }
-
         OnGameStateChanged?.Invoke(newState);
-        Debug.Log($"GameState changed: {previousState} -> {newState}");
-    }
 
-    public void PauseGame()
-    {
-        if (currentState == GameState.SpaceExploration ||
-            currentState == GameState.PlanetExploration)
-        {
-            SetGameState(GameState.Paused);
-        }
-    }
-
-    public void ResumeGame()
-    {
-        if (currentState == GameState.Paused)
-        {
-            // Return to previous state (need to track it)
-            SetGameState(GameState.SpaceExploration); // Or PlanetExploration
-            OnGameResumed?.Invoke();
-        }
-    }
-
-    public void TogglePause()
-    {
-        if (currentState == GameState.Paused)
-            ResumeGame();
-        else if (currentState == GameState.SpaceExploration ||
-                 currentState == GameState.PlanetExploration)
-            PauseGame();
+        Debug.Log($"Game state changed to: {newState}");
     }
     #endregion
 
-    #region Planet Context
+    #region Planet Management
     public void EnterPlanet(PlanetData planet)
     {
+        if (planet == null)
+        {
+            Debug.LogError("Cannot enter null planet!");
+            return;
+        }
+
         currentPlanet = planet;
-        SetGameState(GameState.Transition);
+        SetGameState(GameState.PlanetExploration);
+        OnPlanetEntered?.Invoke(planet);
+
         Debug.Log($"Entering planet: {planet.planetName}");
+
+        LoadPlanetScene(planet).Forget();
     }
 
     public void ExitPlanet()
     {
+        if (currentPlanet == null)
+        {
+            Debug.LogWarning("No planet to exit from!");
+            return;
+        }
+
+        Debug.Log($"Exiting planet: {currentPlanet.planetName}");
+
+        currentPlanet = null;
+        SetGameState(GameState.SpaceExploration);
+        OnPlanetExited?.Invoke();
+
+        LoadSpaceScene().Forget();
+    }
+    #endregion
+
+    #region Scene Loading
+    private async UniTaskVoid LoadPlanetScene(PlanetData planet)
+    {
+        if (GameSceneManager.Instance == null)
+        {
+            Debug.LogError("GameSceneManager not found!");
+            return;
+        }
+
+        SetGameState(GameState.Loading);
+
+        await GameSceneManager.Instance.LoadPlanetExploration();
+
+        if (PlanetGenerator.Instance != null)
+        {
+            PlanetGenerator.Instance.GeneratePlanet(planet);
+        }
+
+        SetGameState(GameState.PlanetExploration);
+    }
+
+    private async UniTaskVoid LoadSpaceScene()
+    {
+        if (GameSceneManager.Instance == null)
+        {
+            Debug.LogError("GameSceneManager not found!");
+            return;
+        }
+
+        SetGameState(GameState.Loading);
+
+        await GameSceneManager.Instance.LoadSpaceExploration();
+
+        SetGameState(GameState.SpaceExploration);
+    }
+    #endregion
+
+    #region Pause/Menu
+    public void PauseGame()
+    {
+        Time.timeScale = 0f;
+        SetGameState(GameState.InGameMenu);
+    }
+
+    public void ResumeGame()
+    {
+        Time.timeScale = 1f;
+
         if (currentPlanet != null)
         {
-            Debug.Log($"Exiting planet: {currentPlanet.planetName}");
-            currentPlanet = null;
+            SetGameState(GameState.PlanetExploration);
         }
-        SetGameState(GameState.Transition);
+        else
+        {
+            SetGameState(GameState.SpaceExploration);
+        }
+    }
+
+    public void QuitToMainMenu()
+    {
+        Time.timeScale = 1f;
+        currentPlanet = null;
+
+        if (GameSceneManager.Instance != null)
+        {
+            GameSceneManager.Instance.LoadMainMenu().Forget();
+        }
+
+        SetGameState(GameState.MainMenu);
     }
     #endregion
-
-    #region Music Management
-    private void PlaySpaceMusic()
-    {
-        if (spaceMusic != null && AudioManager.Instance != null)
-        {
-            AudioManager.Instance.PlayMusic(spaceMusic);
-        }
-    }
-
-    private void PlayPlanetMusic()
-    {
-        if (planetMusic != null && AudioManager.Instance != null)
-        {
-            AudioManager.Instance.PlayMusic(planetMusic);
-        }
-    }
-    #endregion
-
-    private void OnDestroy()
-    {
-        if (AudioManager.Instance != null)
-        {
-            AudioManager.Instance.StopMusic();
-            musicStarted = false;
-        }
-    }
 }
