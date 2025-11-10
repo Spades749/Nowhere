@@ -11,9 +11,23 @@ public class ShipStats : MonoBehaviour
     [SerializeField] private int storageLevel = 1;
     [SerializeField] private int scannerLevel = 1;
 
-    public int SpeedLevel => speedLevel;
-    public int StorageLevel => storageLevel;
-    public int ScannerLevel => scannerLevel;
+    public int SpeedLevel
+    {
+        get => speedLevel;
+        set => speedLevel = value;
+    }
+
+    public int StorageLevel
+    {
+        get => storageLevel;
+        set => storageLevel = value;
+    }
+
+    public int ScannerLevel
+    {
+        get => scannerLevel;
+        set => scannerLevel = value;
+    }
     #endregion
 
     #region Calculated Stats
@@ -95,17 +109,6 @@ public class ShipStats : MonoBehaviour
         }
         OnScannerUpgraded?.Invoke(scannerLevel);
         Debug.Log($"Ship scanner upgraded to level {scannerLevel} (Range: {CurrentScanRange})");
-    }
-    #endregion
-
-    #region Debug
-    public void DebugPrintStats()
-    {
-        Debug.Log($"=== SHIP STATS ===");
-        Debug.Log($"Speed Level: {speedLevel} (Current Speed: {CurrentSpeed})");
-        Debug.Log($"Storage Level: {storageLevel} (Current Storage: {CurrentStorage})");
-        Debug.Log($"Scanner Level: {scannerLevel} (Current Range: {CurrentScanRange})");
-        Debug.Log($"==================");
     }
     #endregion
 }

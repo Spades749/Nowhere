@@ -86,11 +86,11 @@ public class CameraManager : MonoBehaviour
 
         CinemachineCamera vcam = camObj.AddComponent<CinemachineCamera>();
 
-        // Cinemachine v3: Configure lens
-        vcam.Lens.Orthographic = true;
-        vcam.Lens.OrthographicSize = spaceZoomDefault;
+        LensSettings lens = vcam.Lens;
+        lens.ModeOverride = LensSettings.OverrideModes.Orthographic;
+        lens.OrthographicSize = spaceZoomDefault;
+        vcam.Lens = lens;
 
-        // Cinemachine v3: Add Position Composer
         var composer = camObj.AddComponent<CinemachinePositionComposer>();
         composer.Damping = new Vector3(1f, 1f, 0f);
         composer.CameraDistance = 10f;
@@ -108,11 +108,11 @@ public class CameraManager : MonoBehaviour
 
         CinemachineCamera vcam = camObj.AddComponent<CinemachineCamera>();
 
-        // Cinemachine v3: Configure lens
-        vcam.Lens.Orthographic = true;
-        vcam.Lens.OrthographicSize = planetZoomDefault;
+        LensSettings lens = vcam.Lens;
+        lens.ModeOverride = LensSettings.OverrideModes.Orthographic;
+        lens.OrthographicSize = planetZoomDefault;
+        vcam.Lens = lens;
 
-        // Cinemachine v3: Add Position Composer
         var composer = camObj.AddComponent<CinemachinePositionComposer>();
         composer.CameraDistance = 10f;
         composer.Damping = new Vector3(1f, 1f, 0f);
@@ -213,7 +213,9 @@ public class CameraManager : MonoBehaviour
     {
         if (spaceCamera != null)
         {
-            spaceCamera.Lens.OrthographicSize = Mathf.Clamp(zoom, spaceZoomMin, spaceZoomMax);
+            LensSettings lens = spaceCamera.Lens;
+            lens.OrthographicSize = Mathf.Clamp(zoom, spaceZoomMin, spaceZoomMax);
+            spaceCamera.Lens = lens;
         }
     }
 
@@ -221,7 +223,9 @@ public class CameraManager : MonoBehaviour
     {
         if (planetCamera != null)
         {
-            planetCamera.Lens.OrthographicSize = Mathf.Clamp(zoom, planetZoomMin, planetZoomMax);
+            LensSettings lens = planetCamera.Lens;
+            lens.OrthographicSize = Mathf.Clamp(zoom, planetZoomMin, planetZoomMax);
+            planetCamera.Lens = lens;
         }
     }
 

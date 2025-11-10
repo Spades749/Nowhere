@@ -40,12 +40,12 @@ public class PlayerPreferences : MonoBehaviour
         public int resolutionHeight = 1080;
         public int qualityLevel = 2;
 
-        // NOUVEAU - Game Progress Nowhere
+        // Game Progress
         public string currentUniverseSeed = "";
         public int totalPlanetsVisited = 0;
         public float totalPlayTime = 0f;
 
-        // NOUVEAU - Ship Progress
+        // Ship Progress
         public int shipSpeedLevel = 1;
         public int shipStorageLevel = 1;
         public int shipScannerLevel = 1;
@@ -131,6 +131,37 @@ public class PlayerPreferences : MonoBehaviour
         {
             Debug.LogError($"Failed to save preferences: {e.Message}");
         }
+    }
+
+    public void LoadData(PlayerData loadedData)
+    {
+        if (loadedData == null)
+        {
+            Debug.LogWarning("Attempted to load null PlayerData!");
+            return;
+        }
+
+        data.masterVolume = loadedData.masterVolume;
+        data.sfxVolume = loadedData.sfxVolume;
+        data.musicVolume = loadedData.musicVolume;
+        data.hitmarkerVolume = loadedData.hitmarkerVolume;
+        data.mouseSensitivity = loadedData.mouseSensitivity;
+        data.invertY = loadedData.invertY;
+        data.fullscreen = loadedData.fullscreen;
+        data.resolutionWidth = loadedData.resolutionWidth;
+        data.resolutionHeight = loadedData.resolutionHeight;
+        data.qualityLevel = loadedData.qualityLevel;
+        data.currentUniverseSeed = loadedData.currentUniverseSeed;
+        data.totalPlanetsVisited = loadedData.totalPlanetsVisited;
+        data.totalPlayTime = loadedData.totalPlayTime;
+        data.shipSpeedLevel = loadedData.shipSpeedLevel;
+        data.shipStorageLevel = loadedData.shipStorageLevel;
+        data.shipScannerLevel = loadedData.shipScannerLevel;
+
+        ApplySettings();
+        SavePreferences();
+
+        Debug.Log("Player preferences loaded from save data");
     }
 
     private void CreateDefaultPreferences()
@@ -225,7 +256,7 @@ public class PlayerPreferences : MonoBehaviour
     }
     #endregion
 
-    #region Game Progress (NOUVEAU)
+    #region Game Progress
     public void SetCurrentUniverseSeed(string seed)
     {
         data.currentUniverseSeed = seed;

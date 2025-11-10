@@ -1,16 +1,29 @@
 using UnityEngine;
 
-public class Resource : MonoBehaviour
+[CreateAssetMenu(menuName = "Nowhere/Items/Resource")]
+public class Resource : ScriptableObject
 {
-    // Start is called once before the first execution of Update after the MonoBehaviour is created
-    void Start()
-    {
-        
-    }
+    [Header("Resource Info")]
+    public string resourceId;
+    public string resourceName;
+    public string description;
 
-    // Update is called once per frame
-    void Update()
-    {
-        
-    }
+    [Header("Visual")]
+    public Sprite icon;
+    public Color resourceColor = Color.white;
+
+    [Header("Properties")]
+    public int baseValue = 1;
+    public ResourceRarity rarity = ResourceRarity.Common;
+    public bool isStackable = true;
+    public int maxStackSize = 99;
+}
+
+public enum ResourceRarity
+{
+    Common,
+    Uncommon,
+    Rare,
+    Epic,
+    Legendary
 }

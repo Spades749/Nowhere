@@ -16,12 +16,13 @@ public class UniverseManager : MonoBehaviour
 
     public string UniverseSeed => universeSeed;
     public int SeedHash => seedHash;
+    public int CurrentSeed => seedHash;
     #endregion
 
     #region Planet Generation Settings
     [Header("Planet Generation")]
-    [SerializeField] private float planetDensity = 0.1f; // 10% de chance par chunk
-    [SerializeField] private int spaceChunkSize = 100; // Taille d'un chunk spatial
+    [SerializeField] private float planetDensity = 0.1f;
+    [SerializeField] private int spaceChunkSize = 100;
     [SerializeField] private float minDistanceBetweenPlanets = 50f;
 
     [Header("Planet Types Distribution")]
@@ -52,7 +53,6 @@ public class UniverseManager : MonoBehaviour
 
     private void InitializeUniverse()
     {
-        // Charger la seed depuis les préférences si elle existe
         if (PlayerPreferences.Instance != null &&
             !string.IsNullOrEmpty(PlayerPreferences.Instance.Data.currentUniverseSeed))
         {
@@ -66,6 +66,19 @@ public class UniverseManager : MonoBehaviour
 
         SetUniverseSeed(universeSeed);
         Debug.Log($"Universe initialized with seed: {universeSeed}");
+    }
+
+    public void InitializeUniverse(string savedSeedHash)
+    {
+        if (string.IsNullOrEmpty(savedSeedHash))
+        {
+            GenerateNewUniverseSeed();
+            return;
+        }
+
+        universeSeed = savedSeedHash;
+        SetUniverseSeed(savedSeedHash);
+        Debug.Log($"Universe loaded from save with seed: {savedSeedHash}");
     }
 
     public void GenerateNewUniverseSeed()
@@ -85,40 +98,31 @@ public class UniverseManager : MonoBehaviour
         universeSeed = seed;
         seedHash = seed.GetHashCode();
 
-        // Sauvegarder dans les préférences
         if (PlayerPreferences.Instance != null)
         {
             PlayerPreferences.Instance.SetCurrentUniverseSeed(universeSeed);
         }
 
-        // Clear les planètes générées pour forcer une nouvelle génération
         generatedPlanets.Clear();
 
         OnUniverseSeedChanged?.Invoke(universeSeed);
         Debug.Log($"Universe seed set to: {universeSeed} (hash: {seedHash})");
     }
 
-    /// <summary>
-    /// Génère ou récupère une planète à une position donnée dans l'espace
-    /// Utilise la seed de l'univers pour garantir la cohérence
-    /// </summary>
     public PlanetData GetOrGeneratePlanetAt(Vector2 worldPosition)
     {
         Vector2Int chunkCoord = WorldToChunkCoord(worldPosition);
 
-        // Vérifier si cette planète existe déjà en mémoire
         if (generatedPlanets.ContainsKey(chunkCoord))
         {
             return generatedPlanets[chunkCoord];
         }
 
-        // Vérifier si une planète doit être générée à cette position
         if (!ShouldGeneratePlanetAt(chunkCoord))
         {
             return null;
         }
 
-        // Générer une nouvelle planète
         PlanetData planet = GeneratePlanet(chunkCoord, worldPosition);
         generatedPlanets[chunkCoord] = planet;
 
@@ -129,7 +133,6 @@ public class UniverseManager : MonoBehaviour
 
     private bool ShouldGeneratePlanetAt(Vector2Int chunkCoord)
     {
-        // Utiliser la seed + coordonnées du chunk pour déterminer si une planète existe
         int localSeed = CombineSeeds(seedHash, chunkCoord.x, chunkCoord.y);
         System.Random rng = new System.Random(localSeed);
 
@@ -175,11 +178,11 @@ public class UniverseManager : MonoBehaviour
         float roll = (float)rng.NextDouble();
 
         if (roll < 0.2f)
-            return PlanetSize.Small;   // 256x256
+            return PlanetSize.Small;
         else if (roll < 0.7f)
-            return PlanetSize.Medium;  // 512x512
+            return PlanetSize.Medium;
         else
-            return PlanetSize.Large;   // 1024x1024
+            return PlanetSize.Large;
     }
 
     private string GeneratePlanetName(System.Random rng)
@@ -194,14 +197,10 @@ public class UniverseManager : MonoBehaviour
         return $"{prefix}-{number}-{suffix}";
     }
 
-    /// <summary>
-    /// Récupère toutes les planètes dans un rayon autour d'une position
-    /// </summary>
     public List<PlanetData> GetPlanetsInRadius(Vector2 center, float radius)
     {
         List<PlanetData> planetsInRadius = new List<PlanetData>();
 
-        // Calculer les chunks à vérifier
         int chunkRadius = Mathf.CeilToInt(radius / spaceChunkSize) + 1;
         Vector2Int centerChunk = WorldToChunkCoord(center);
 
@@ -277,7 +276,6 @@ public class PlanetData
     public string planetName;
     public PlanetSize size;
 
-    // Runtime data
     public bool hasBeenVisited = false;
     public bool hasModifications = false;
 }
@@ -292,8 +290,8 @@ public enum PlanetType
 
 public enum PlanetSize
 {
-    Small,   // 256x256
-    Medium,  // 512x512
-    Large    // 1024x1024
+    Small,
+    Medium,
+    Large
 }
 #endregion

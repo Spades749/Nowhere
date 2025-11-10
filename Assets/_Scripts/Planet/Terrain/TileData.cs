@@ -1,16 +1,22 @@
 using UnityEngine;
 
-public class TileData : MonoBehaviour
+[CreateAssetMenu(menuName = "Nowhere/Terrain/Tile Data")]
+public class TileData : ScriptableObject
 {
-    // Start is called once before the first execution of Update after the MonoBehaviour is created
-    void Start()
-    {
-        
-    }
+    [Header("Tile Info")]
+    public TileType tileType;
+    public string tileName;
 
-    // Update is called once per frame
-    void Update()
-    {
-        
-    }
+    [Header("Visual")]
+    public Sprite sprite;
+    public Color color = Color.white;
+
+    [Header("Properties")]
+    public bool isSolid = true;
+    public bool isMineable = true;
+    public int hardness = 1;
+
+    [Header("Drops")]
+    public string dropsResourceId;
+    public int dropAmount = 1;
 }

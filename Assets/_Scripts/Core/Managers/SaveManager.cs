@@ -1,25 +1,18 @@
 using UnityEngine;
-using System.IO;
-using System.Collections.Generic;
 using Cysharp.Threading.Tasks;
+using System;
 
 public class SaveManager : MonoBehaviour
 {
     public static SaveManager Instance { get; private set; }
 
+    #region Save Configuration
     [Header("Save Configuration")]
     [SerializeField] private bool autoSave = true;
-    [SerializeField] private float autoSaveInterval = 300f; // 5 minutes
+    [SerializeField] private float autoSaveInterval = 300f;
 
-    private string saveDirectory;
     private string currentSaveFile;
     private float autoSaveTimer = 0f;
-
-    #region Events
-    public System.Action OnSaveStarted;
-    public System.Action OnSaveCompleted;
-    public System.Action OnLoadStarted;
-    public System.Action OnLoadCompleted;
     #endregion
 
     private void Awake()
@@ -28,12 +21,14 @@ public class SaveManager : MonoBehaviour
         {
             Instance = this;
             DontDestroyOnLoad(gameObject);
-            InitializeSaveSystem();
         }
         else
         {
             Destroy(gameObject);
+            return;
         }
+
+        InitializeSaveSystem();
     }
 
     private void Update()
@@ -41,342 +36,239 @@ public class SaveManager : MonoBehaviour
         if (autoSave)
         {
             autoSaveTimer += Time.deltaTime;
+
             if (autoSaveTimer >= autoSaveInterval)
             {
-                autoSaveTimer = 0f;
                 AutoSaveGame().Forget();
+                autoSaveTimer = 0f;
             }
         }
     }
 
     private void InitializeSaveSystem()
     {
-        string appDataPath = System.Environment.GetFolderPath(
-            System.Environment.SpecialFolder.ApplicationData
-        );
-
-        saveDirectory = Path.Combine(
-            appDataPath,
-            Application.companyName,
-            Application.productName,
-            "Saves"
-        );
-
-        if (!Directory.Exists(saveDirectory))
-        {
-            Directory.CreateDirectory(saveDirectory);
-        }
-
-        Debug.Log($"Save system initialized. Directory: {saveDirectory}");
+        SaveSystem.EnsureSaveDirectoryExists();
+        Debug.Log("Save system initialized");
     }
 
-    #region Save Game
-    public async UniTask SaveGame(string saveName = "autosave")
+    #region Save/Load Game
+    public async UniTask SaveGame(string saveName)
     {
-        OnSaveStarted?.Invoke();
-
         try
         {
-            GameSaveData saveData = new GameSaveData
+            GameSaveData saveData = new GameSaveData();
+
+            if (UniverseManager.Instance != null)
             {
-                saveVersion = Application.version,
-                saveDate = System.DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss"),
-                universeSeed = UniverseManager.Instance.UniverseSeed,
+                saveData.seedHash = UniverseManager.Instance.UniverseSeed;
+            }
 
-                // Player data
-                playerPosition = GetPlayerPosition(),
-                shipStats = GetShipStats(),
-                inventory = GetInventoryData(),
+            if (PlayerPreferences.Instance != null)
+            {
+                PlayerData playerData = new PlayerData
+                {
+                    masterVolume = PlayerPreferences.Instance.Data.masterVolume,
+                    sfxVolume = PlayerPreferences.Instance.Data.sfxVolume,
+                    musicVolume = PlayerPreferences.Instance.Data.musicVolume,
+                    hitmarkerVolume = PlayerPreferences.Instance.Data.hitmarkerVolume,
+                    mouseSensitivity = PlayerPreferences.Instance.Data.mouseSensitivity,
+                    invertY = PlayerPreferences.Instance.Data.invertY,
+                    fullscreen = PlayerPreferences.Instance.Data.fullscreen,
+                    resolutionWidth = PlayerPreferences.Instance.Data.resolutionWidth,
+                    resolutionHeight = PlayerPreferences.Instance.Data.resolutionHeight,
+                    qualityLevel = PlayerPreferences.Instance.Data.qualityLevel,
+                    currentUniverseSeed = PlayerPreferences.Instance.Data.currentUniverseSeed,
+                    totalPlanetsVisited = PlayerPreferences.Instance.Data.totalPlanetsVisited,
+                    totalPlayTime = PlayerPreferences.Instance.Data.totalPlayTime,
+                    shipSpeedLevel = PlayerPreferences.Instance.Data.shipSpeedLevel,
+                    shipStorageLevel = PlayerPreferences.Instance.Data.shipStorageLevel,
+                    shipScannerLevel = PlayerPreferences.Instance.Data.shipScannerLevel
+                };
+                saveData.playerData = playerData;
+            }
 
-                // Planets data
-                visitedPlanets = GetVisitedPlanetsData(),
-                modifiedPlanets = GetModifiedPlanetsData(),
+            if (ShipStats.Instance != null)
+            {
+                saveData.shipSpeedLevel = ShipStats.Instance.SpeedLevel;
+                saveData.shipStorageLevel = ShipStats.Instance.StorageLevel;
+                saveData.shipScannerLevel = ShipStats.Instance.ScannerLevel;
+            }
 
-                // Progress
-                totalPlayTime = PlayerPreferences.Instance.Data.totalPlayTime,
-                planetsVisited = PlayerPreferences.Instance.Data.totalPlanetsVisited,
+            if (InventorySystem.Instance != null)
+            {
+                saveData.inventoryData = InventorySystem.Instance.GetSaveData();
+            }
 
-                // Quests
-                activeQuests = GetActiveQuestsData(),
-                completedQuests = GetCompletedQuestsData()
-            };
+            if (QuestManager.Instance != null)
+            {
+                saveData.questData = QuestManager.Instance.GetSaveData();
+            }
 
-            string json = JsonUtility.ToJson(saveData, true);
-            string savePath = Path.Combine(saveDirectory, $"{saveName}.json");
+            if (GameManager.Instance != null)
+            {
+                saveData.currentGameState = GameManager.Instance.CurrentState;
 
-            await File.WriteAllTextAsync(savePath, json);
+                if (GameManager.Instance.CurrentPlanet != null)
+                {
+                    saveData.currentPlanetSeed = GameManager.Instance.CurrentPlanet.planetSeed;
+                }
+            }
 
-            currentSaveFile = savePath;
+            string fileName = $"{saveName}.json";
+            SaveSystem.SaveToFile(saveData, fileName);
+            currentSaveFile = fileName;
 
-            Debug.Log($"Game saved to: {savePath}");
-            OnSaveCompleted?.Invoke();
+            Debug.Log($"Game saved: {saveName}");
+            await UniTask.Yield();
         }
-        catch (System.Exception e)
+        catch (Exception e)
         {
-            Debug.LogError($"Failed to save game: {e.Message}");
+            Debug.LogError($"Error saving game: {e.Message}");
+        }
+    }
+
+    public async UniTask<bool> LoadGame(string saveName)
+    {
+        try
+        {
+            string fileName = $"{saveName}.json";
+
+            if (!SaveSystem.FileExists(fileName))
+            {
+                Debug.LogWarning($"Save file not found: {fileName}");
+                return false;
+            }
+
+            GameSaveData saveData = SaveSystem.LoadFromFile<GameSaveData>(fileName);
+
+            if (UniverseManager.Instance != null && !string.IsNullOrEmpty(saveData.seedHash))
+            {
+                UniverseManager.Instance.InitializeUniverse(saveData.seedHash);
+            }
+
+            if (PlayerPreferences.Instance != null && saveData.playerData != null)
+            {
+                PlayerPreferences.Instance.LoadData(saveData.playerData);
+            }
+
+            if (ShipStats.Instance != null)
+            {
+                ShipStats.Instance.SpeedLevel = saveData.shipSpeedLevel;
+                ShipStats.Instance.StorageLevel = saveData.shipStorageLevel;
+                ShipStats.Instance.ScannerLevel = saveData.shipScannerLevel;
+            }
+
+            if (InventorySystem.Instance != null && saveData.inventoryData != null)
+            {
+                InventorySystem.Instance.LoadInventory(saveData.inventoryData);
+            }
+
+            if (QuestManager.Instance != null && saveData.questData != null)
+            {
+                QuestManager.Instance.LoadQuests(saveData.questData);
+            }
+
+            currentSaveFile = fileName;
+
+            Debug.Log($"Game loaded: {saveName}");
+            await UniTask.Yield();
+            return true;
+        }
+        catch (Exception e)
+        {
+            Debug.LogError($"Error loading game: {e.Message}");
+            return false;
         }
     }
 
     private async UniTaskVoid AutoSaveGame()
     {
-        if (GameManager.Instance.CurrentState == GameManager.GameState.SpaceExploration ||
-            GameManager.Instance.CurrentState == GameManager.GameState.PlanetExploration)
-        {
-            await SaveGame("autosave");
-        }
+        Debug.Log("Auto-saving game...");
+        await SaveGame("autosave");
     }
     #endregion
 
-    #region Load Game
-    public async UniTask<bool> LoadGame(string saveName = "autosave")
-    {
-        OnLoadStarted?.Invoke();
-
-        try
-        {
-            string savePath = Path.Combine(saveDirectory, $"{saveName}.json");
-
-            if (!File.Exists(savePath))
-            {
-                Debug.LogWarning($"Save file not found: {savePath}");
-                return false;
-            }
-
-            string json = await File.ReadAllTextAsync(savePath);
-            GameSaveData saveData = JsonUtility.FromJson<GameSaveData>(json);
-
-            // Restore universe
-            if (UniverseManager.Instance != null)
-            {
-                UniverseManager.Instance.SetUniverseSeed(saveData.universeSeed);
-            }
-
-            // Restore player
-            RestorePlayerPosition(saveData.playerPosition);
-            RestoreShipStats(saveData.shipStats);
-            RestoreInventory(saveData.inventory);
-
-            // Restore planets
-            RestoreVisitedPlanets(saveData.visitedPlanets);
-            RestoreModifiedPlanets(saveData.modifiedPlanets);
-
-            // Restore progress
-            PlayerPreferences.Instance.Data.totalPlayTime = saveData.totalPlayTime;
-            PlayerPreferences.Instance.Data.totalPlanetsVisited = saveData.planetsVisited;
-
-            // Restore quests
-            RestoreQuests(saveData.activeQuests, saveData.completedQuests);
-
-            currentSaveFile = savePath;
-
-            Debug.Log($"Game loaded from: {savePath}");
-            OnLoadCompleted?.Invoke();
-
-            return true;
-        }
-        catch (System.Exception e)
-        {
-            Debug.LogError($"Failed to load game: {e.Message}");
-            return false;
-        }
-    }
-    #endregion
-
-    #region Save Data Gathering
-    private Vector3 GetPlayerPosition()
-    {
-        // TODO: Implémenter selon votre système de joueur
-        return Vector3.zero;
-    }
-
-    private ShipStatsData GetShipStats()
-    {
-        if (GameManager.Instance.PlayerShip != null)
-        {
-            return new ShipStatsData
-            {
-                speedLevel = GameManager.Instance.PlayerShip.speedLevel,
-                storageLevel = GameManager.Instance.PlayerShip.storageLevel,
-                scannerLevel = GameManager.Instance.PlayerShip.scannerLevel
-            };
-        }
-        return new ShipStatsData();
-    }
-
-    private InventoryData GetInventoryData()
-    {
-        // TODO: Implémenter selon votre système d'inventaire
-        return new InventoryData
-        {
-            items = new List<ItemData>()
-        };
-    }
-
-    private List<string> GetVisitedPlanetsData()
-    {
-        // TODO: Récupérer la liste des planètes visitées
-        return new List<string>();
-    }
-
-    private List<PlanetModificationData> GetModifiedPlanetsData()
-    {
-        // TODO: Récupérer les modifications de terrain de chaque planète
-        return new List<PlanetModificationData>();
-    }
-
-    private List<QuestData> GetActiveQuestsData()
-    {
-        // TODO: Implémenter selon votre système de quêtes
-        return new List<QuestData>();
-    }
-
-    private List<string> GetCompletedQuestsData()
-    {
-        // TODO: Implémenter selon votre système de quêtes
-        return new List<string>();
-    }
-    #endregion
-
-    #region Data Restoration
-    private void RestorePlayerPosition(Vector3 position)
-    {
-        // TODO: Implémenter la restauration de la position
-        Debug.Log($"Restoring player position: {position}");
-    }
-
-    private void RestoreShipStats(ShipStatsData stats)
-    {
-        if (GameManager.Instance.PlayerShip != null)
-        {
-            GameManager.Instance.PlayerShip.speedLevel = stats.speedLevel;
-            GameManager.Instance.PlayerShip.storageLevel = stats.storageLevel;
-            GameManager.Instance.PlayerShip.scannerLevel = stats.scannerLevel;
-        }
-    }
-
-    private void RestoreInventory(InventoryData inventory)
-    {
-        // TODO: Implémenter la restauration de l'inventaire
-        Debug.Log($"Restoring inventory with {inventory.items.Count} items");
-    }
-
-    private void RestoreVisitedPlanets(List<string> visitedPlanets)
-    {
-        // TODO: Marquer les planètes comme visitées
-        Debug.Log($"Restoring {visitedPlanets.Count} visited planets");
-    }
-
-    private void RestoreModifiedPlanets(List<PlanetModificationData> modifications)
-    {
-        // TODO: Appliquer les modifications de terrain
-        Debug.Log($"Restoring {modifications.Count} planet modifications");
-    }
-
-    private void RestoreQuests(List<QuestData> activeQuests, List<string> completedQuests)
-    {
-        // TODO: Restaurer les quêtes
-        Debug.Log($"Restoring {activeQuests.Count} active quests and {completedQuests.Count} completed");
-    }
-    #endregion
-
-    #region Utility
+    #region Save Management
     public bool SaveExists(string saveName)
     {
-        string savePath = Path.Combine(saveDirectory, $"{saveName}.json");
-        return File.Exists(savePath);
+        string fileName = $"{saveName}.json";
+        return SaveSystem.FileExists(fileName);
     }
 
     public void DeleteSave(string saveName)
     {
-        string savePath = Path.Combine(saveDirectory, $"{saveName}.json");
-        if (File.Exists(savePath))
-        {
-            File.Delete(savePath);
-            Debug.Log($"Deleted save: {savePath}");
-        }
+        string fileName = $"{saveName}.json";
+        SaveSystem.DeleteFile(fileName);
+        Debug.Log($"Save deleted: {saveName}");
     }
 
-    public List<string> GetAllSaves()
+    public string GetCurrentSaveFile()
     {
-        List<string> saves = new List<string>();
+        return currentSaveFile;
+    }
 
-        if (Directory.Exists(saveDirectory))
+    public void SetAutoSave(bool enabled)
+    {
+        autoSave = enabled;
+        Debug.Log($"Auto-save {(enabled ? "enabled" : "disabled")}");
+    }
+    #endregion
+
+    #region Quick Save/Load
+    public async UniTask QuickSave()
+    {
+        await SaveGame("quicksave");
+        Debug.Log("Quick save completed");
+    }
+
+    public async UniTask<bool> QuickLoad()
+    {
+        bool success = await LoadGame("quicksave");
+
+        if (success)
         {
-            string[] files = Directory.GetFiles(saveDirectory, "*.json");
-            foreach (string file in files)
-            {
-                saves.Add(Path.GetFileNameWithoutExtension(file));
-            }
+            Debug.Log("Quick load completed");
+        }
+        else
+        {
+            Debug.LogWarning("No quick save found");
         }
 
-        return saves;
+        return success;
     }
     #endregion
 }
 
 #region Save Data Structures
-[System.Serializable]
+[Serializable]
 public class GameSaveData
 {
-    public string saveVersion;
-    public string saveDate;
-    public string universeSeed;
-
-    // Player
-    public Vector3 playerPosition;
-    public ShipStatsData shipStats;
-    public InventoryData inventory;
-
-    // Planets
-    public List<string> visitedPlanets;
-    public List<PlanetModificationData> modifiedPlanets;
-
-    // Progress
-    public float totalPlayTime;
-    public int planetsVisited;
-
-    // Quests
-    public List<QuestData> activeQuests;
-    public List<string> completedQuests;
+    public string seedHash;
+    public PlayerData playerData;
+    public int shipSpeedLevel = 1;
+    public int shipStorageLevel = 1;
+    public int shipScannerLevel = 1;
+    public InventoryData inventoryData;
+    public System.Collections.Generic.List<QuestData> questData;
+    public GameManager.GameState currentGameState;
+    public int currentPlanetSeed;
+    public string saveDate = DateTime.Now.ToString();
 }
 
-[System.Serializable]
-public class ShipStatsData
-{
-    public int speedLevel = 1;
-    public int storageLevel = 1;
-    public int scannerLevel = 1;
-}
-
-[System.Serializable]
+[Serializable]
 public class InventoryData
 {
-    public List<ItemData> items;
+    public System.Collections.Generic.List<ItemData> items = new System.Collections.Generic.List<ItemData>();
 }
 
-[System.Serializable]
+[Serializable]
 public class ItemData
 {
     public string itemId;
     public int quantity;
 }
 
-[System.Serializable]
-public class PlanetModificationData
-{
-    public string planetId;
-    public List<TileModification> modifications;
-}
-
-[System.Serializable]
-public class TileModification
-{
-    public Vector2Int position;
-    public string tileType;
-    public bool isDestroyed;
-}
-
-[System.Serializable]
+[Serializable]
 public class QuestData
 {
     public string questId;

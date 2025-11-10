@@ -1,16 +1,23 @@
 using UnityEngine;
 
-public class Item : MonoBehaviour
+[System.Serializable]
+public class Item
 {
-    // Start is called once before the first execution of Update after the MonoBehaviour is created
-    void Start()
-    {
-        
-    }
+    public string itemId;
+    public string itemName;
+    public string description;
+    public ItemType itemType;
+    public Sprite icon;
+    public int maxStackSize = 99;
+    public bool isStackable = true;
+}
 
-    // Update is called once per frame
-    void Update()
-    {
-        
-    }
+public enum ItemType
+{
+    Resource,
+    Tool,
+    Weapon,
+    Consumable,
+    QuestItem,
+    Upgrade
 }
