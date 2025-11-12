@@ -67,6 +67,15 @@ public class GameManager : MonoBehaviour
         }
     }
 
+    private async void Start()
+    {
+        // petit délai pour que tout le monde (CameraManager, ShipController, etc.) soit prêt
+        await Cysharp.Threading.Tasks.UniTask.Delay(200);
+        OnGameStateChanged?.Invoke(currentState);
+    }
+
+
+
     #region State Management
     public void SetGameState(GameState newState)
     {
