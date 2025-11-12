@@ -85,7 +85,6 @@ MonoBehaviour:
   planetLayer:
     serializedVersion: 2
     m_Bits: 1
-  cameraTarget: {fileID: 0}
 --- !u!114 &6211393104485476262
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -142,7 +141,7 @@ CircleCollider2D:
   m_CompositeOperation: 0
   m_CompositeOrder: 0
   m_Offset: {x: 0, y: 0}
-  m_Radius: 0.5
+  m_Radius: 0.75
 --- !u!114 &9204394365923712110
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -249,7 +248,7 @@ SpriteRenderer:
   m_SortingLayerID: 0
   m_SortingLayer: 0
   m_SortingOrder: 0
-  m_Sprite: {fileID: 951679504244899334, guid: 014b7ba5c463c094bb1d57ac92c3f56e, type: 3}
+  m_Sprite: {fileID: 7270805162981385844, guid: 56e5ab420b96d04459f0ac000a15bddd, type: 3}
   m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_FlipX: 0
   m_FlipY: 0

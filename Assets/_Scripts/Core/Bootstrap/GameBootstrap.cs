@@ -16,7 +16,9 @@ public class GameBootstrap : MonoBehaviour
     [SerializeField] private GameObject gameManagerPrefab;
     [SerializeField] private GameObject universeManagerPrefab;
     [SerializeField] private GameObject saveManagerPrefab;
-    [SerializeField] private GameObject gameSceneManagerPrefab; // RENOMMÉ
+    [SerializeField] private GameObject gameSceneManagerPrefab;
+    [SerializeField] private GameObject optionsCanvasPrefab;
+    [SerializeField] private GameObject inGameMenuManagerPrefab;
 
     private bool isInitialized = false;
 
@@ -83,6 +85,20 @@ public class GameBootstrap : MonoBehaviour
         else
         {
             Debug.LogError("GameBootstrap: GameSceneManager prefab not assigned!");
+        }
+
+        // OptionsCanvas
+        if (optionsCanvasPrefab != null && OptionsManager.Instance == null)
+        {
+            Instantiate(optionsCanvasPrefab);
+            Debug.Log("GameBootstrap: OptionsCanvas instantiated");
+        }
+
+        // InGameMenuManager
+        if (inGameMenuManagerPrefab != null && InGameMenuManager.Instance == null)
+        {
+            Instantiate(inGameMenuManagerPrefab);
+            Debug.Log("GameBootstrap: InGameMenuManager instantiated");
         }
 
         isInitialized = true;

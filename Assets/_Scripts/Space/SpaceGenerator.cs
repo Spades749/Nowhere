@@ -131,7 +131,7 @@ public class SpaceGenerator : MonoBehaviour
             Vector2Int planetChunk = WorldToChunkCoord(planetData.worldPosition);
             if (planetChunk == chunkCoord)
             {
-                GameObject planetObj = InstantiatePlanet(planetData); // ✅ UTILISER LA BONNE MÉTHODE
+                GameObject planetObj = InstantiatePlanet(planetData);
                 if (planetObj != null)
                 {
                     chunk.planets.Add(planetObj);
@@ -147,7 +147,7 @@ public class SpaceGenerator : MonoBehaviour
 
     private GameObject InstantiatePlanet(PlanetData planetData)
     {
-        GameObject prefab = GetPlanetPrefab(planetData.planetType); // ✅ UTILISER GetPlanetPrefab
+        GameObject prefab = GetPlanetPrefab(planetData.planetType);
 
         if (prefab == null)
         {

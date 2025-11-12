@@ -22,7 +22,6 @@ public class InputRebindManager : MonoBehaviour
         if (Instance == null)
         {
             Instance = this;
-            DontDestroyOnLoad(gameObject);
         }
         else
         {
@@ -31,6 +30,10 @@ public class InputRebindManager : MonoBehaviour
         }
 
         InitializeActionCache();
+    }
+
+    private void Start()
+    {
         LoadBindings();
     }
 
@@ -42,19 +45,34 @@ public class InputRebindManager : MonoBehaviour
             return;
         }
 
+        actionCache.Clear();
+
         foreach (var actionMap in inputActions.actionMaps)
         {
             foreach (var action in actionMap.actions)
             {
-                actionCache[action.name] = action;
+                string key = actionMap.name + "/" + action.name;
+                actionCache[key] = action;
+                
+                if (!actionCache.ContainsKey(action.name))
+                {
+                    actionCache[action.name] = action;
+                }
             }
         }
+
+        Debug.Log($"InputRebindManager: {actionCache.Count} actions cached");
     }
 
     public void LoadBindings()
     {
         if (PlayerPreferences.Instance == null || PlayerPreferences.Instance.Data.keyBindings == null)
+        {
+            Debug.LogWarning("Cannot load bindings: PlayerPreferences not ready");
             return;
+        }
+
+        int loadedCount = 0;
 
         foreach (var binding in PlayerPreferences.Instance.Data.keyBindings)
         {
@@ -71,17 +89,21 @@ public class InputRebindManager : MonoBehaviour
                         continue;
 
                     action.ApplyBindingOverride(i, bindingPath);
+                    loadedCount++;
                     break;
                 }
             }
         }
+
+        Debug.Log($"InputRebindManager: Loaded {loadedCount} custom bindings");
     }
 
     public void StartRebinding(string actionName, Action<string> onComplete, Action onCanceled = null)
     {
         if (!actionCache.ContainsKey(actionName))
         {
-            Debug.LogError($"Action {actionName} not found!");
+            Debug.LogError($"Action '{actionName}' not found in cache!");
+            Debug.Log($"Available actions: {string.Join(", ", actionCache.Keys)}");
             return;
         }
 
@@ -101,6 +123,7 @@ public class InputRebindManager : MonoBehaviour
         rebindingOperation = action.PerformInteractiveRebinding(bindingIndex)
             .WithControlsExcluding("Mouse")
             .WithControlsExcluding("<Keyboard>/anyKey")
+            .WithCancelingThrough("<Keyboard>/escape")
             .OnMatchWaitForAnother(0.1f)
             .OnComplete(operation => HandleRebindComplete(actionName, bindingIndex, onComplete))
             .OnCancel(operation => HandleRebindCancel(action, onCanceled))
@@ -132,7 +155,10 @@ public class InputRebindManager : MonoBehaviour
             InputAction action = actionCache[actionName];
             string newBinding = action.bindings[bindingIndex].effectivePath;
 
-            PlayerPreferences.Instance.SetKeyBinding(actionName, newBinding);
+            if (PlayerPreferences.Instance != null)
+            {
+                PlayerPreferences.Instance.SetKeyBinding(actionName, newBinding);
+            }
 
             rebindingOperation.Dispose();
             rebindingOperation = null;
@@ -209,7 +235,7 @@ public class InputRebindManager : MonoBehaviour
             action.RemoveAllBindingOverrides();
         }
 
-        if (PlayerPreferences.Instance != null)
+        if (PlayerPreferences.Instance != null && PlayerPreferences.Instance.Data != null)
         {
             PlayerPreferences.Instance.Data.keyBindings.Clear();
             PlayerPreferences.Instance.SavePreferences();
@@ -219,6 +245,8 @@ public class InputRebindManager : MonoBehaviour
         {
             OnRebindComplete?.Invoke(actionName, GetBindingDisplayString(actionName));
         }
+
+        Debug.Log("All bindings reset to default");
     }
 
     private void OnDestroy()

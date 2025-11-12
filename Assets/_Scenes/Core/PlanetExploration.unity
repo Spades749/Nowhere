@@ -148,15 +148,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a1616ba29d4d2bb43bff672345bc51a5, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  currentPlanet:
-    chunkCoordinate: {x: 0, y: 0}
-    worldPosition: {x: 0, y: 0}
-    planetSeed: 0
-    planetType: 0
-    planetName: 
-    size: 0
-    hasBeenVisited: 0
-    hasModifications: 0
   aquaticGenerator: {fileID: 11400000, guid: f7f402d588d2a3f4398fec92947f0417, type: 2}
   desertGenerator: {fileID: 11400000, guid: d7e234c39da23ae4da932d29b43d0933, type: 2}
   rockyGenerator: {fileID: 11400000, guid: ae34e1793c3bbe240a2670b4e67a2e40, type: 2}

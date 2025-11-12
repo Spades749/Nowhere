@@ -100,6 +100,10 @@ public class CallLoadScene : MonoBehaviour
     private void LoadSceneSingle(string sceneName)
     {
         SceneManager.LoadScene(sceneName, LoadSceneMode.Single);
+        if (InGameMenuManager.Instance != null)
+        {
+            InGameMenuManager.Instance.LoadInGameMenu();
+        }
     }
 
     private void LoadSceneAdditive(string sceneName)

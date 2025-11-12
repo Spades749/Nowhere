@@ -1,6 +1,7 @@
 using UnityEngine;
 using UnityEngine.UI;
-using Cysharp.Threading.Tasks; // ✅ AJOUTER CETTE LIGNE
+using UnityEngine.InputSystem;
+using Cysharp.Threading.Tasks;
 
 public class InGameMenu : MonoBehaviour
 {
@@ -9,6 +10,10 @@ public class InGameMenu : MonoBehaviour
     [SerializeField] private Button resumeButton;
     [SerializeField] private Button optionsButton;
     [SerializeField] private Button quitButton;
+
+    [Header("Input")]
+    [SerializeField] private InputActionAsset inputActions;
+    private InputAction pauseAction;
 
     private void Start()
     {
@@ -31,14 +36,38 @@ public class InGameMenu : MonoBehaviour
         {
             quitButton.onClick.AddListener(OnQuitClicked);
         }
+
+        SetupInput();
     }
 
-    private void Update()
+    private void SetupInput()
     {
-        if (Input.GetKeyDown(KeyCode.Escape))
+        if (inputActions == null)
         {
-            ToggleMenu();
+            Debug.LogError("InputActionAsset not assigned to InGameMenu!");
+            return;
         }
+
+        pauseAction = inputActions.FindAction("Pause");
+
+        if (pauseAction == null)
+        {
+            Debug.LogError("Pause action not found in InputActionAsset!");
+            return;
+        }
+
+        pauseAction.Enable();
+        pauseAction.performed += OnPausePerformed;
+    }
+
+    private void OnPausePerformed(InputAction.CallbackContext context)
+    {
+        if (OptionsManager.Instance != null && OptionsManager.Instance.IsOpen)
+        {
+            return;
+        }
+
+        ToggleMenu();
     }
 
     private void ToggleMenu()
@@ -69,9 +98,14 @@ public class InGameMenu : MonoBehaviour
 
     private void OnOptionsClicked()
     {
-        if (GameSceneManager.Instance != null)
+        if (OptionsManager.Instance != null)
         {
-            GameSceneManager.Instance.LoadOptions().Forget();
+            OptionsManager.Instance.OpenOptions();
+
+            if (menuPanel != null)
+            {
+                menuPanel.SetActive(false);
+            }
         }
     }
 
@@ -80,6 +114,15 @@ public class InGameMenu : MonoBehaviour
         if (GameManager.Instance != null)
         {
             GameManager.Instance.QuitToMainMenu();
+        }
+    }
+
+    private void OnDestroy()
+    {
+        if (pauseAction != null)
+        {
+            pauseAction.performed -= OnPausePerformed;
+            pauseAction.Disable();
         }
     }
 }
