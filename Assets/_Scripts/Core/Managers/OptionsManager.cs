@@ -59,23 +59,19 @@ public class OptionsManager : MonoBehaviour
 
     private void OnPausePerformed(InputAction.CallbackContext context)
     {
-        Debug.Log($"OptionsManager: Escape pressed, isOpen={isOpen}");
-
         if (isOpen)
         {
-            Debug.Log("OptionsManager: Closing");
+            Debug.Log("OptionsManager: Closing options with Escape");
             CloseOptions();
             return;
         }
 
         if (IsInMainMenu())
         {
-            Debug.Log("OptionsManager: In MainMenu, opening");
+            Debug.Log("OptionsManager: In MainMenu, opening options");
             OpenOptions();
             return;
         }
-
-        Debug.Log("OptionsManager: In game, InGameMenu handles it");
     }
 
     public void OpenOptions()
@@ -86,6 +82,7 @@ public class OptionsManager : MonoBehaviour
         {
             optionsPanel.SetActive(true);
             isOpen = true;
+            Time.timeScale = 0f;
             Debug.Log("Options opened");
         }
         else
@@ -120,8 +117,12 @@ public class OptionsManager : MonoBehaviour
     private bool IsInMainMenu()
     {
         UnityEngine.SceneManagement.Scene activeScene = UnityEngine.SceneManagement.SceneManager.GetActiveScene();
-        bool inMenu = activeScene.name == "Bootstrap" || activeScene.name.Contains("Menu");
-        Debug.Log($"IsInMainMenu: {activeScene.name} - {inMenu}");
+
+        bool inMenu = activeScene.name == "MainMenu" ||
+                      activeScene.name == "Bootstrap" ||
+                      activeScene.name.ToLower().Contains("menu");
+
+        Debug.Log($"IsInMainMenu: {activeScene.name} → {inMenu}");
         return inMenu;
     }
 
