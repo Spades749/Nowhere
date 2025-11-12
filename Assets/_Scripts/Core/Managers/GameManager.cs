@@ -67,9 +67,9 @@ public class GameManager : MonoBehaviour
         }
     }
 
-    private void Start()
+    private async void Start()
     {
-        // Notifie les autres systèmes du GameState initial
+        await Cysharp.Threading.Tasks.UniTask.Delay(200);
         OnGameStateChanged?.Invoke(currentState);
     }
 

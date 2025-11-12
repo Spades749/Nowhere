@@ -414,7 +414,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f71e2b9d7a0a047448ad693399a5ae49, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  spaceCamera: {fileID: 577373503}
+  spaceCamera: {fileID: 0}
   planetCamera: {fileID: 0}
   spaceZoomMin: 5
   spaceZoomMax: 20

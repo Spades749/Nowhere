@@ -65,7 +65,7 @@ public class PlanetGenerator : MonoBehaviour
         }
     }
 
-    private void Start()
+    /*private void Start()
     {
         if (GameManager.Instance != null && GameManager.Instance.CurrentPlanet != null)
         {
@@ -75,7 +75,22 @@ public class PlanetGenerator : MonoBehaviour
         {
             Debug.LogWarning("No planet data found in GameManager. Waiting for planet to be set.");
         }
+    }*/
+
+    private void Start()
+    {
+        // Crée une planète de test procédurale
+        PlanetData testPlanet = new PlanetData
+        {
+            planetName = "AquaTest",
+            planetType = PlanetType.Aquatic,
+            planetSeed = UnityEngine.Random.Range(0, int.MaxValue),
+            size = PlanetSize.Medium
+        };
+
+        GeneratePlanet(testPlanet);
     }
+
 
     public void GeneratePlanet(PlanetData planetData)
     {
