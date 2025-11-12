@@ -14,17 +14,23 @@ public class PlanetGenerator : MonoBehaviour
     #endregion
 
     #region Generation Methods
-    [Header("Generation Methods")]
-    [SerializeField] private AquaticPlanetGenerator aquaticGenerator;
-    [SerializeField] private DesertPlanetGenerator desertGenerator;
-    [SerializeField] private RockyPlanetGenerator rockyGenerator;
-    [SerializeField] private ForestPlanetGenerator forestGenerator;
+    [Header("Generation Method")]
+    [SerializeField] private UnifiedTerrainGenerator terrainGenerator;
+    
+    [Header("Tileset Configs")]
+    [SerializeField] private PlanetTilesetConfig aquaticTileset;
+    [SerializeField] private PlanetTilesetConfig desertTileset;
+    [SerializeField] private PlanetTilesetConfig rockyTileset;
+    [SerializeField] private PlanetTilesetConfig forestTileset;
+    [SerializeField] private PlanetTilesetConfig lavaTileset;
+    
+    private PlanetTilesetConfig currentTileset;
     #endregion
 
     #region Grid System
     [Header("Grid Configuration")]
     [SerializeField] private int planetWidth = 512;
-    [SerializeField] private int planetHeight = 512;
+    [SerializeField] private int planetHeight = 5;
     [SerializeField] private float tileSize = 1f;
 
     private PlanetGrid planetGrid;
@@ -65,24 +71,11 @@ public class PlanetGenerator : MonoBehaviour
         }
     }
 
-    /*private void Start()
-    {
-        if (GameManager.Instance != null && GameManager.Instance.CurrentPlanet != null)
-        {
-            GeneratePlanet(GameManager.Instance.CurrentPlanet);
-        }
-        else
-        {
-            Debug.LogWarning("No planet data found in GameManager. Waiting for planet to be set.");
-        }
-    }*/
-
     private void Start()
     {
-        // Crée une planète de test procédurale
         PlanetData testPlanet = new PlanetData
         {
-            planetName = "AquaTest",
+            planetName = "TestWorld",
             planetType = PlanetType.Aquatic,
             planetSeed = UnityEngine.Random.Range(0, int.MaxValue),
             size = PlanetSize.Medium
@@ -131,10 +124,16 @@ public class PlanetGenerator : MonoBehaviour
             await InitializeGrid(planetWidth, planetHeight);
             OnGenerationProgress?.Invoke(0.2f);
 
+            currentTileset = GetTilesetForType(currentPlanet.planetType);
+            if (currentTileset != null)
+            {
+                currentTileset.GenerateTiles();
+            }
+
             InitializeChunkManager();
             OnGenerationProgress?.Invoke(0.3f);
 
-            await GenerateTerrainByType();
+            await GenerateTerrain();
             OnGenerationProgress?.Invoke(0.8f);
 
             await FinalizeGeneration();
@@ -170,10 +169,10 @@ public class PlanetGenerator : MonoBehaviour
     {
         return size switch
         {
-            PlanetSize.Small => 256,
-            PlanetSize.Medium => 512,
-            PlanetSize.Large => 1024,
-            _ => 512
+            PlanetSize.Small => 5,
+            PlanetSize.Medium => 50,
+            PlanetSize.Large => 10,
+            _ => 5
         };
     }
 
@@ -191,34 +190,31 @@ public class PlanetGenerator : MonoBehaviour
             chunkManager = gameObject.AddComponent<PlanetChunkManager>();
         }
 
-        chunkManager.Initialize(this, chunkSize);
+        chunkManager.Initialize(this, chunkSize, currentTileset);
         Debug.Log($"Chunk manager initialized with chunk size: {chunkSize}");
     }
 
-    private async UniTask GenerateTerrainByType()
+    private async UniTask GenerateTerrain()
     {
-        PlanetGenerationMethod generator = GetGeneratorForType(currentPlanet.planetType);
-
-        if (generator == null)
+        if (terrainGenerator == null)
         {
-            Debug.LogError($"No generator found for planet type: {currentPlanet.planetType}");
+            Debug.LogError("Terrain generator not assigned!");
             return;
         }
 
-        generator.Initialize(this, currentPlanet.planetSeed);
-
-        await generator.Generate();
+        terrainGenerator.Initialize(this, currentPlanet.planetSeed);
+        await terrainGenerator.Generate();
     }
 
-    private PlanetGenerationMethod GetGeneratorForType(PlanetType type)
+    private PlanetTilesetConfig GetTilesetForType(PlanetType type)
     {
         return type switch
         {
-            PlanetType.Aquatic => aquaticGenerator,
-            PlanetType.Desert => desertGenerator,
-            PlanetType.Rocky => rockyGenerator,
-            PlanetType.Forest => forestGenerator,
-            _ => null
+            PlanetType.Aquatic => aquaticTileset,
+            PlanetType.Desert => desertTileset,
+            PlanetType.Rocky => rockyTileset,
+            PlanetType.Forest => forestTileset,
+            _ => forestTileset
         };
     }
 
@@ -289,6 +285,11 @@ public class PlanetGenerator : MonoBehaviour
     {
         return new Vector2(x * tileSize, y * tileSize);
     }
+
+    public PlanetTilesetConfig GetCurrentTileset()
+    {
+        return currentTileset;
+    }
     #endregion
 }
 
@@ -342,23 +343,15 @@ public class PlanetGrid
 public enum TileType
 {
     Air,
-
-    // Terrain
     Grass,
     Dirt,
     Stone,
     Sand,
-
-    // Liquids
     Water,
     Lava,
-
-    // Resources
     IronOre,
     GoldOre,
     Coal,
-
-    // Vegetation
     Tree,
     Bush,
     Flower

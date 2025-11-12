@@ -148,14 +148,16 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a1616ba29d4d2bb43bff672345bc51a5, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  aquaticGenerator: {fileID: 11400000, guid: f7f402d588d2a3f4398fec92947f0417, type: 2}
-  desertGenerator: {fileID: 11400000, guid: d7e234c39da23ae4da932d29b43d0933, type: 2}
-  rockyGenerator: {fileID: 11400000, guid: ae34e1793c3bbe240a2670b4e67a2e40, type: 2}
-  forestGenerator: {fileID: 11400000, guid: 95257a29054abf6428d7d0f47c2de47e, type: 2}
+  terrainGenerator: {fileID: 11400000, guid: cbb40403b15e87d4bb567ca5baad62d8, type: 2}
+  aquaticTileset: {fileID: 11400000, guid: 257489d651b0bee438247663c97aa8aa, type: 2}
+  desertTileset: {fileID: 0}
+  rockyTileset: {fileID: 0}
+  forestTileset: {fileID: 0}
+  lavaTileset: {fileID: 0}
   planetWidth: 512
-  planetHeight: 512
+  planetHeight: 5
   tileSize: 1
-  chunkSize: 32
+  chunkSize: 35
   chunkManager: {fileID: 0}
 --- !u!4 &354540726
 Transform:
@@ -223,6 +225,10 @@ PrefabInstance:
     - target: {fileID: 7530063053827903311, guid: 09822b8f796323946b0aecdea462ea23, type: 3}
       propertyPath: m_Name
       value: Player
+      objectReference: {fileID: 0}
+    - target: {fileID: 7530063053827903311, guid: 09822b8f796323946b0aecdea462ea23, type: 3}
+      propertyPath: m_IsActive
+      value: 0
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []

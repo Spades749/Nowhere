@@ -1,0 +1,28 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 080cec4c54aed97498900adbc2be96b8, type: 3}
+  m_Name: UnifiedTerrainGenerator
+  m_EditorClassIdentifier: 
+  maxSteps: 20
+  stepDelay: 50
+  terrainScale: 50
+  terrainAmplitude: 30
+  groundHeightRatio: 0.6
+  surfaceLayerDepth: 5
+  dirtLayerDepth: 20
+  generateCaves: 0
+  caveFrequency: 0.05
+  caveThreshold: 0.6
+  minCaveDepth: 30
+  octaves: 4
+  persistence: 0.5
+  lacunarity: 2

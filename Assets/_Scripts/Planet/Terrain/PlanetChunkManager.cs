@@ -13,35 +13,43 @@ public class PlanetChunkManager : MonoBehaviour
     #region Tilemap
     [Header("Tilemap")]
     [SerializeField] private Tilemap tilemap;
-    [SerializeField] private TileBase[] tileAssets; // Assign in Inspector
-
-    private Dictionary<TileType, TileBase> tileDictionary;
+    
+    private PlanetTilesetConfig tilesetConfig;
+    private TileAutotiler autotiler;
     #endregion
 
     #region Player Tracking
     private Transform playerTransform;
     private Vector2Int currentPlayerChunk;
-    private int renderDistance = 2; // Chunks around player
+    private int renderDistance = 3;
     #endregion
 
-    public void Initialize(PlanetGenerator generator, int size)
+    public void Initialize(PlanetGenerator generator, int size, PlanetTilesetConfig config)
     {
         planetGenerator = generator;
         chunkSize = size;
+        tilesetConfig = config;
 
         InitializeTilemap();
-        InitializeTileDictionary();
+        
+        if (tilesetConfig != null && planetGenerator.CurrentPlanet != null)
+        {
+            autotiler = new TileAutotiler(tilesetConfig, planetGenerator.CurrentPlanet.planetSeed);
+        }
 
         Debug.Log($"PlanetChunkManager initialized with chunk size: {chunkSize}");
     }
 
     private void Start()
     {
-        // Find player
         var playerController = FindObjectOfType<PlayerController>();
         if (playerController != null)
         {
             playerTransform = playerController.transform;
+        }
+        else
+        {
+            Debug.LogWarning("PlayerController not found!");
         }
     }
 
@@ -57,44 +65,21 @@ public class PlanetChunkManager : MonoBehaviour
     {
         if (tilemap == null)
         {
-            // Create tilemap hierarchy
             GameObject tilemapObj = new GameObject("Tilemap");
             tilemapObj.transform.SetParent(transform);
 
             Grid grid = tilemapObj.AddComponent<Grid>();
             grid.cellSize = Vector3.one;
 
-            GameObject tilemapChild = new GameObject("Ground");
+            GameObject tilemapChild = new GameObject("Terrain");
             tilemapChild.transform.SetParent(tilemapObj.transform);
 
             tilemap = tilemapChild.AddComponent<Tilemap>();
-            tilemapChild.AddComponent<TilemapRenderer>();
+            var renderer = tilemapChild.AddComponent<TilemapRenderer>();
+            renderer.sortingLayerName = "Default";
+            renderer.sortingOrder = 0;
 
             Debug.Log("Tilemap created");
-        }
-    }
-
-    private void InitializeTileDictionary()
-    {
-        tileDictionary = new Dictionary<TileType, TileBase>();
-
-        // Map TileType to TileBase assets
-        // You'll need to assign these in the Inspector
-        if (tileAssets != null && tileAssets.Length > 0)
-        {
-            // Example mapping (adjust based on your asset order)
-            tileDictionary[TileType.Grass] = tileAssets[0];
-            tileDictionary[TileType.Dirt] = tileAssets[1];
-            tileDictionary[TileType.Stone] = tileAssets[2];
-            tileDictionary[TileType.Sand] = tileAssets[3];
-            tileDictionary[TileType.Water] = tileAssets[4];
-            // Add more mappings...
-
-            Debug.Log($"Tile dictionary initialized with {tileDictionary.Count} tiles");
-        }
-        else
-        {
-            Debug.LogWarning("No tile assets assigned! Assign TileBase assets in Inspector.");
         }
     }
 
@@ -113,7 +98,6 @@ public class PlanetChunkManager : MonoBehaviour
     {
         HashSet<Vector2Int> chunksToRender = new HashSet<Vector2Int>();
 
-        // Calculate which chunks should be visible
         for (int x = -renderDistance; x <= renderDistance; x++)
         {
             for (int y = -renderDistance; y <= renderDistance; y++)
@@ -121,7 +105,6 @@ public class PlanetChunkManager : MonoBehaviour
                 Vector2Int chunkCoord = currentPlayerChunk + new Vector2Int(x, y);
                 chunksToRender.Add(chunkCoord);
 
-                // Render chunk if not already rendered
                 if (!chunks.ContainsKey(chunkCoord))
                 {
                     RenderChunk(chunkCoord);
@@ -129,7 +112,6 @@ public class PlanetChunkManager : MonoBehaviour
             }
         }
 
-        // Hide distant chunks
         List<Vector2Int> chunksToHide = new List<Vector2Int>();
         foreach (var chunkCoord in chunks.Keys)
         {
@@ -153,13 +135,11 @@ public class PlanetChunkManager : MonoBehaviour
             isVisible = true
         };
 
-        // Calculate world bounds of chunk
         int startX = chunkCoord.x * chunkSize;
         int startY = chunkCoord.y * chunkSize;
         int endX = Mathf.Min(startX + chunkSize, planetGenerator.Grid.Width);
         int endY = Mathf.Min(startY + chunkSize, planetGenerator.Grid.Height);
 
-        // Render tiles in chunk
         for (int x = startX; x < endX; x++)
         {
             for (int y = startY; y < endY; y++)
@@ -181,13 +161,11 @@ public class PlanetChunkManager : MonoBehaviour
         if (!chunks.ContainsKey(chunkCoord))
             return;
 
-        // Calculate world bounds
         int startX = chunkCoord.x * chunkSize;
         int startY = chunkCoord.y * chunkSize;
         int endX = startX + chunkSize;
         int endY = startY + chunkSize;
 
-        // Clear tiles in chunk
         for (int x = startX; x < endX; x++)
         {
             for (int y = startY; y < endY; y++)
@@ -207,7 +185,7 @@ public class PlanetChunkManager : MonoBehaviour
 
     private void RenderTileAt(int x, int y, TileType tileType)
     {
-        if (tilemap == null || tileDictionary == null)
+        if (tilemap == null)
             return;
 
         Vector3Int tilePos = new Vector3Int(x, y, 0);
@@ -215,16 +193,34 @@ public class PlanetChunkManager : MonoBehaviour
         if (tileType == TileType.Air)
         {
             tilemap.SetTile(tilePos, null);
+            return;
         }
-        else if (tileDictionary.ContainsKey(tileType))
+
+        if (autotiler != null && tilesetConfig != null)
         {
-            tilemap.SetTile(tilePos, tileDictionary[tileType]);
+            TileCategory category = GetTileCategory(tileType);
+            Tile tile = autotiler.GetTileForPosition(x, y, planetGenerator, category);
+            
+            if (tile != null)
+            {
+                tilemap.SetTile(tilePos, tile);
+            }
         }
-        else
+    }
+
+    private TileCategory GetTileCategory(TileType tileType)
+    {
+        return tileType switch
         {
-            // Fallback: render as debug color
-            Debug.LogWarning($"No tile asset for TileType: {tileType}");
-        }
+            TileType.Grass => TileCategory.Surface,
+            TileType.Sand => TileCategory.Surface,
+            TileType.Dirt => TileCategory.Underground,
+            TileType.Stone => TileCategory.Stone,
+            TileType.IronOre => TileCategory.Ore,
+            TileType.GoldOre => TileCategory.Ore,
+            TileType.Coal => TileCategory.Ore,
+            _ => TileCategory.Surface
+        };
     }
 
     private Vector2Int WorldToChunkCoord(Vector2 worldPosition)
@@ -245,42 +241,21 @@ public class PlanetChunkManager : MonoBehaviour
     {
         chunks.Clear();
         tilemap.ClearAllTiles();
-        RenderChunksAroundPlayer();
-    }
-    #endregion
-
-    #region Debug
-    private void OnDrawGizmos()
-    {
-        if (!Application.isPlaying || planetGenerator == null)
-            return;
-
-        // Draw chunk boundaries
-        Gizmos.color = Color.cyan;
-        foreach (var chunkCoord in chunks.Keys)
-        {
-            Vector2 worldPos = new Vector2(
-                chunkCoord.x * chunkSize * planetGenerator.Grid.TileSize,
-                chunkCoord.y * chunkSize * planetGenerator.Grid.TileSize
-            );
-
-            Vector2 size = Vector2.one * chunkSize * planetGenerator.Grid.TileSize;
-
-            Gizmos.DrawWireCube(worldPos + size * 0.5f, size);
-        }
-
-        // Draw player chunk
+        
         if (playerTransform != null)
         {
-            Gizmos.color = Color.yellow;
-            Vector2 playerChunkWorld = new Vector2(
-                currentPlayerChunk.x * chunkSize * planetGenerator.Grid.TileSize,
-                currentPlayerChunk.y * chunkSize * planetGenerator.Grid.TileSize
-            );
-
-            Vector2 size = Vector2.one * chunkSize * planetGenerator.Grid.TileSize;
-            Gizmos.DrawWireCube(playerChunkWorld + size * 0.5f, size);
+            RenderChunksAroundPlayer();
         }
+    }
+    
+    public void UpdateTilesetConfig(PlanetTilesetConfig newConfig)
+    {
+        tilesetConfig = newConfig;
+        if (autotiler != null && planetGenerator.CurrentPlanet != null)
+        {
+            autotiler.UpdateTilesetConfig(newConfig);
+        }
+        RefreshAllChunks();
     }
     #endregion
 }
