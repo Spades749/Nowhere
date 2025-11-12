@@ -37,7 +37,6 @@ public class PlanetChunkManager : MonoBehaviour
 
     private void Start()
     {
-        // Find player
         var playerController = FindObjectOfType<PlayerController>();
         if (playerController != null)
         {

@@ -67,6 +67,13 @@ public class GameManager : MonoBehaviour
         }
     }
 
+    private void Start()
+    {
+        // Notifie les autres systèmes du GameState initial
+        OnGameStateChanged?.Invoke(currentState);
+    }
+
+
     #region State Management
     public void SetGameState(GameState newState)
     {

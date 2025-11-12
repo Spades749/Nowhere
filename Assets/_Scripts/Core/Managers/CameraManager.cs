@@ -1,6 +1,5 @@
-using UnityEngine;
 using Unity.Cinemachine;
-using Cysharp.Threading.Tasks;
+using UnityEngine;
 
 public class CameraManager : MonoBehaviour
 {
@@ -8,10 +7,9 @@ public class CameraManager : MonoBehaviour
 
     #region Virtual Cameras
     [Header("Virtual Cameras")]
-    [SerializeField] private CinemachineCamera spaceCamera;
-    [SerializeField] private CinemachineCamera planetCamera;
-
-    private CinemachineCamera currentCamera;
+    [SerializeField] private CinemachineVirtualCamera spaceCamera;
+    [SerializeField] private CinemachineVirtualCamera planetCamera;
+    private CinemachineVirtualCamera currentCamera;
     #endregion
 
     #region Camera Settings
@@ -33,14 +31,8 @@ public class CameraManager : MonoBehaviour
 
     private void Awake()
     {
-        if (Instance == null)
-        {
-            Instance = this;
-        }
-        else
-        {
-            Destroy(gameObject);
-        }
+        if (Instance == null) Instance = this;
+        else Destroy(gameObject);
     }
 
     private void Start()
@@ -73,55 +65,60 @@ public class CameraManager : MonoBehaviour
             planetCamera = CreatePlanetCamera();
         }
 
+        // Désactive les caméras au départ
         spaceCamera.gameObject.SetActive(false);
         planetCamera.gameObject.SetActive(false);
 
         Debug.Log("CameraManager initialized");
     }
 
-    private CinemachineCamera CreateSpaceCamera()
+    #region Camera Creation
+
+    private CinemachineVirtualCamera CreateSpaceCamera()
     {
         GameObject camObj = new GameObject("SpaceCamera");
         camObj.transform.SetParent(transform);
+        camObj.transform.position = new Vector3(0, 0, -10f);
 
-        CinemachineCamera vcam = camObj.AddComponent<CinemachineCamera>();
+        var vcam = camObj.AddComponent<CinemachineVirtualCamera>();
+        vcam.Priority = 20;
 
-        LensSettings lens = vcam.Lens;
-        lens.ModeOverride = LensSettings.OverrideModes.Orthographic;
-        lens.OrthographicSize = spaceZoomDefault;
-        vcam.Lens = lens;
+        var composer = camObj.AddComponent<CinemachineFramingTransposer>();
+        composer.m_TrackedObjectOffset = Vector3.zero;
+        composer.m_XDamping = 1f;
+        composer.m_YDamping = 1f;
 
-        var composer = camObj.AddComponent<CinemachinePositionComposer>();
-        composer.Damping = new Vector3(1f, 1f, 0f);
-        composer.CameraDistance = 10f;
-
-        vcam.Priority.Value = 10;
+        // Ajoute CinemachineBrain si nécessaire
+        if (Camera.main != null && Camera.main.GetComponent<CinemachineBrain>() == null)
+            Camera.main.gameObject.AddComponent<CinemachineBrain>();
 
         Debug.Log("Space camera created");
         return vcam;
     }
 
-    private CinemachineCamera CreatePlanetCamera()
+    private CinemachineVirtualCamera CreatePlanetCamera()
     {
         GameObject camObj = new GameObject("PlanetCamera");
         camObj.transform.SetParent(transform);
+        camObj.transform.position = new Vector3(0, 0, -10f);
 
-        CinemachineCamera vcam = camObj.AddComponent<CinemachineCamera>();
+        var vcam = camObj.AddComponent<CinemachineVirtualCamera>();
+        vcam.Priority = 10;
 
-        LensSettings lens = vcam.Lens;
-        lens.ModeOverride = LensSettings.OverrideModes.Orthographic;
-        lens.OrthographicSize = planetZoomDefault;
-        vcam.Lens = lens;
+        var composer = camObj.AddComponent<CinemachineFramingTransposer>();
+        composer.m_TrackedObjectOffset = Vector3.zero;
+        composer.m_XDamping = 1f;
+        composer.m_YDamping = 1f;
 
-        var composer = camObj.AddComponent<CinemachinePositionComposer>();
-        composer.CameraDistance = 10f;
-        composer.Damping = new Vector3(1f, 1f, 0f);
-
-        vcam.Priority.Value = 10;
+        // Ajoute CinemachineBrain si nécessaire
+        if (Camera.main != null && Camera.main.GetComponent<CinemachineBrain>() == null)
+            Camera.main.gameObject.AddComponent<CinemachineBrain>();
 
         Debug.Log("Planet camera created");
         return vcam;
     }
+
+    #endregion
 
     private void OnGameStateChanged(GameManager.GameState newState)
     {
@@ -130,13 +127,13 @@ public class CameraManager : MonoBehaviour
             case GameManager.GameState.SpaceExploration:
                 SwitchToSpaceCamera();
                 break;
-
             case GameManager.GameState.PlanetExploration:
                 SwitchToPlanetCamera();
                 break;
         }
     }
 
+    #region Camera Switching
     public void SwitchToSpaceCamera()
     {
         if (spaceCamera == null)
@@ -149,9 +146,7 @@ public class CameraManager : MonoBehaviour
         {
             var shipController = FindObjectOfType<ShipController>();
             if (shipController != null)
-            {
                 spaceTarget = shipController.transform;
-            }
         }
 
         if (spaceTarget != null)
@@ -161,11 +156,11 @@ public class CameraManager : MonoBehaviour
         }
 
         spaceCamera.gameObject.SetActive(true);
-        spaceCamera.Priority.Value = 20;
+        spaceCamera.Priority = 20;
 
         if (planetCamera != null)
         {
-            planetCamera.Priority.Value = 5;
+            planetCamera.Priority = 5;
             planetCamera.gameObject.SetActive(false);
         }
 
@@ -185,9 +180,7 @@ public class CameraManager : MonoBehaviour
         {
             var playerController = FindObjectOfType<PlayerController>();
             if (playerController != null)
-            {
                 planetTarget = playerController.transform;
-            }
         }
 
         if (planetTarget != null)
@@ -197,25 +190,25 @@ public class CameraManager : MonoBehaviour
         }
 
         planetCamera.gameObject.SetActive(true);
-        planetCamera.Priority.Value = 20;
+        planetCamera.Priority = 20;
 
         if (spaceCamera != null)
         {
-            spaceCamera.Priority.Value = 5;
+            spaceCamera.Priority = 5;
             spaceCamera.gameObject.SetActive(false);
         }
 
         currentCamera = planetCamera;
         Debug.Log("Switched to Planet Camera");
     }
+    #endregion
 
+    #region Zoom
     public void SetSpaceZoom(float zoom)
     {
         if (spaceCamera != null)
         {
-            LensSettings lens = spaceCamera.Lens;
-            lens.OrthographicSize = Mathf.Clamp(zoom, spaceZoomMin, spaceZoomMax);
-            spaceCamera.Lens = lens;
+            spaceCamera.m_Lens.OrthographicSize = Mathf.Clamp(zoom, spaceZoomMin, spaceZoomMax);
         }
     }
 
@@ -223,12 +216,12 @@ public class CameraManager : MonoBehaviour
     {
         if (planetCamera != null)
         {
-            LensSettings lens = planetCamera.Lens;
-            lens.OrthographicSize = Mathf.Clamp(zoom, planetZoomMin, planetZoomMax);
-            planetCamera.Lens = lens;
+            planetCamera.m_Lens.OrthographicSize = Mathf.Clamp(zoom, planetZoomMin, planetZoomMax);
         }
     }
+    #endregion
 
+    #region Target Assignment
     public void SetSpaceTarget(Transform target)
     {
         spaceTarget = target;
@@ -248,4 +241,5 @@ public class CameraManager : MonoBehaviour
             planetCamera.LookAt = target;
         }
     }
+    #endregion
 }
