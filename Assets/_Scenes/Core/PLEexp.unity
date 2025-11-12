@@ -155,7 +155,7 @@ MonoBehaviour:
   forestTileset: {fileID: 0}
   lavaTileset: {fileID: 0}
   planetWidth: 512
-  planetHeight: 5
+  planetHeight: 50
   tileSize: 1
   chunkSize: 35
   chunkManager: {fileID: 0}

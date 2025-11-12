@@ -239,13 +239,29 @@ public class PlanetChunkManager : MonoBehaviour
 
     public void RefreshAllChunks()
     {
+        Debug.Log("Clearing and regenerating all chunks with proper autotiling...");
+    
         chunks.Clear();
         tilemap.ClearAllTiles();
-        
+    
         if (playerTransform != null)
         {
             RenderChunksAroundPlayer();
         }
+        else
+        {
+            // Si pas de joueur, render au moins le chunk central
+            Vector2Int centerChunk = new Vector2Int(0, 0);
+            for (int x = -renderDistance; x <= renderDistance; x++)
+            {
+                for (int y = -renderDistance; y <= renderDistance; y++)
+                {
+                    RenderChunk(centerChunk + new Vector2Int(x, y));
+                }
+            }
+        }
+    
+        Debug.Log("Chunks refreshed successfully!");
     }
     
     public void UpdateTilesetConfig(PlanetTilesetConfig newConfig)

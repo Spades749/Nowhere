@@ -47,87 +47,91 @@ public static class TileNeighborhood
     
     public static TileShape DetermineShape(NeighborInfo n)
     {
-        // === PRIORITE 1 : COINS EXTERIEURS (angles sortants) ===
-        // Coin haut-gauche : rien en haut, rien à gauche
-        if (!n.hasUp && !n.hasLeft && n.hasDown && n.hasRight)
-            return TileShape.CornerTopLeft;
+        // LOGIQUE SIMPLE ET CLAIRE
         
-        // Coin haut-droit : rien en haut, rien à droite
-        if (!n.hasUp && !n.hasRight && n.hasDown && n.hasLeft)
-            return TileShape.CornerTopRight;
-        
-        // Coin bas-gauche : rien en bas, rien à gauche
-        if (!n.hasDown && !n.hasLeft && n.hasUp && n.hasRight)
-            return TileShape.CornerBottomLeft;
-        
-        // Coin bas-droit : rien en bas, rien à droite
-        if (!n.hasDown && !n.hasRight && n.hasUp && n.hasLeft)
-            return TileShape.CornerBottomRight;
-        
-        // === PRIORITE 2 : BORDS SIMPLES ===
-        // Mur gauche : vide à gauche seulement
-        if (!n.hasLeft && n.hasUp && n.hasDown && n.hasRight)
-            return TileShape.WallLeft;
-        
-        // Mur droit : vide à droite seulement
-        if (!n.hasRight && n.hasUp && n.hasDown && n.hasLeft)
-            return TileShape.WallRight;
-        
-        // Sol : vide en haut seulement
-        if (!n.hasUp && n.hasDown && n.hasLeft && n.hasRight)
-            return TileShape.Floor;
-        
-        // Plafond : vide en bas seulement
-        if (!n.hasDown && n.hasUp && n.hasLeft && n.hasRight)
-            return TileShape.Ceiling;
-        
-        // === PRIORITE 3 : CAS AVEC 2 COTES VIDES (mais pas adjacents) ===
-        // Sol + Mur gauche
-        if (!n.hasUp && !n.hasLeft && n.hasDown && n.hasRight)
-            return TileShape.CornerTopLeft;
-        
-        // Sol + Mur droit
-        if (!n.hasUp && !n.hasRight && n.hasDown && n.hasLeft)
-            return TileShape.CornerTopRight;
-        
-        // Plafond + Mur gauche
-        if (!n.hasDown && !n.hasLeft && n.hasUp && n.hasRight)
-            return TileShape.CornerBottomLeft;
-        
-        // Plafond + Mur droit
-        if (!n.hasDown && !n.hasRight && n.hasUp && n.hasLeft)
-            return TileShape.CornerBottomRight;
-        
-        // Murs gauche + droit (colonne)
-        if (!n.hasLeft && !n.hasRight && n.hasUp && n.hasDown)
-            return TileShape.Full;
-        
-        // Sol + Plafond (rare mais possible)
-        if (!n.hasUp && !n.hasDown && n.hasLeft && n.hasRight)
-            return TileShape.Full;
-        
-        // === PRIORITE 4 : CAS AVEC 3 COTES VIDES ===
-        if (!n.hasUp && !n.hasLeft && !n.hasRight && n.hasDown)
-            return TileShape.Floor;
-        
-        if (!n.hasDown && !n.hasLeft && !n.hasRight && n.hasUp)
-            return TileShape.Ceiling;
-        
-        if (!n.hasUp && !n.hasDown && !n.hasLeft && n.hasRight)
-            return TileShape.WallLeft;
-        
-        if (!n.hasUp && !n.hasDown && !n.hasRight && n.hasLeft)
-            return TileShape.WallRight;
-        
-        // === PRIORITE 5 : BLOC PLEIN (entouré) ===
+        // === CAS 1 : BLOC PLEIN (tous les 4 côtés) ===
         if (n.hasUp && n.hasDown && n.hasLeft && n.hasRight)
             return TileShape.Full;
         
-        // === PRIORITE 6 : ISOLE (aucun voisin) ===
+        // === CAS 2 : SOL (rien en haut, mais les 3 autres côtés présents) ===
+        if (!n.hasUp && n.hasDown && n.hasLeft && n.hasRight)
+            return TileShape.Floor;
+        
+        // === CAS 3 : PLAFOND (rien en bas, mais les 3 autres côtés présents) ===
+        if (n.hasUp && !n.hasDown && n.hasLeft && n.hasRight)
+            return TileShape.Ceiling;
+        
+        // === CAS 4 : MUR GAUCHE (rien à gauche, mais les 3 autres côtés présents) ===
+        if (n.hasUp && n.hasDown && !n.hasLeft && n.hasRight)
+            return TileShape.WallLeft;
+        
+        // === CAS 5 : MUR DROIT (rien à droite, mais les 3 autres côtés présents) ===
+        if (n.hasUp && n.hasDown && n.hasLeft && !n.hasRight)
+            return TileShape.WallRight;
+        
+        // === CAS 6 : COIN HAUT-GAUCHE (gauche + bas, pas haut ni droite) ===
+        if (!n.hasUp && n.hasDown && n.hasLeft && !n.hasRight)
+            return TileShape.CornerTopRight;
+        
+        // === CAS 7 : COIN HAUT-DROIT (droite + bas, pas haut ni gauche) ===
+        if (!n.hasUp && n.hasDown && !n.hasLeft && n.hasRight)
+            return TileShape.CornerTopLeft;
+        
+        // === CAS 8 : COIN BAS-GAUCHE (gauche + haut, pas bas ni droite) ===
+        if (n.hasUp && !n.hasDown && n.hasLeft && !n.hasRight)
+            return TileShape.CornerBottomRight;
+        
+        // === CAS 9 : COIN BAS-DROIT (droite + haut, pas bas ni gauche) ===
+        if (n.hasUp && !n.hasDown && !n.hasLeft && n.hasRight)
+            return TileShape.CornerBottomLeft;
+        
+        // === CAS 10 : SOL avec un côté manquant ===
+        // Sol sans mur gauche
+        if (!n.hasUp && n.hasDown && !n.hasLeft && n.hasRight)
+            return TileShape.CornerTopLeft;
+        
+        // Sol sans mur droit
+        if (!n.hasUp && n.hasDown && n.hasLeft && !n.hasRight)
+            return TileShape.CornerTopRight;
+        
+        // === CAS 11 : PLAFOND avec un côté manquant ===
+        // Plafond sans mur gauche
+        if (n.hasUp && !n.hasDown && !n.hasLeft && n.hasRight)
+            return TileShape.CornerBottomLeft;
+        
+        // Plafond sans mur droit
+        if (n.hasUp && !n.hasDown && n.hasLeft && !n.hasRight)
+            return TileShape.CornerBottomRight;
+        
+        // === CAS 12 : Seulement le bas (colonne solo du haut) ===
+        if (!n.hasUp && n.hasDown && !n.hasLeft && !n.hasRight)
+            return TileShape.Floor;
+        
+        // === CAS 13 : Seulement le haut (colonne solo du bas) ===
+        if (n.hasUp && !n.hasDown && !n.hasLeft && !n.hasRight)
+            return TileShape.Ceiling;
+        
+        // === CAS 14 : Seulement la droite (ligne solo gauche) ===
+        if (!n.hasUp && !n.hasDown && !n.hasLeft && n.hasRight)
+            return TileShape.WallLeft;
+        
+        // === CAS 15 : Seulement la gauche (ligne solo droite) ===
+        if (!n.hasUp && !n.hasDown && n.hasLeft && !n.hasRight)
+            return TileShape.WallRight;
+        
+        // === CAS 16 : Haut et bas seulement (colonne verticale) ===
+        if (n.hasUp && n.hasDown && !n.hasLeft && !n.hasRight)
+            return TileShape.Full;
+        
+        // === CAS 17 : Gauche et droite seulement (ligne horizontale) ===
+        if (!n.hasUp && !n.hasDown && n.hasLeft && n.hasRight)
+            return TileShape.Full;
+        
+        // === CAS 18 : Aucun voisin (bloc isolé) ===
         if (!n.hasUp && !n.hasDown && !n.hasLeft && !n.hasRight)
             return TileShape.Full;
         
-        // === FALLBACK ===
+        // === FALLBACK (ne devrait jamais arriver) ===
         return TileShape.Full;
     }
 }

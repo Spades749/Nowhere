@@ -134,7 +134,15 @@ public class PlanetGenerator : MonoBehaviour
             OnGenerationProgress?.Invoke(0.3f);
 
             await GenerateTerrain();
-            OnGenerationProgress?.Invoke(0.8f);
+            OnGenerationProgress?.Invoke(0.7f);
+
+
+            if (chunkManager != null)
+            {
+                Debug.Log("Refreshing chunks with autotiling...");
+                chunkManager.RefreshAllChunks();
+            }
+            OnGenerationProgress?.Invoke(0.9f);
 
             await FinalizeGeneration();
             OnGenerationProgress?.Invoke(1.0f);
