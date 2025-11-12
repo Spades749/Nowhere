@@ -363,26 +363,15 @@ public class OptionsMenu : MonoBehaviour
             PlayerPreferences.Instance.SavePreferences();
         }
 
-        UnityEngine.SceneManagement.Scene activeScene = UnityEngine.SceneManagement.SceneManager.GetActiveScene();
-        bool isInMainMenu = activeScene.name == "MainMenu" || activeScene.name.Contains("Menu");
-
-        Cursor.lockState = CursorLockMode.None;
-        Cursor.visible = true;
-        Time.timeScale = 1f;
-
-        UnityEngine.SceneManagement.SceneManager.UnloadSceneAsync("OptionsScene");
-
-        if (!isInMainMenu)
+        if (OptionsManager.Instance != null)
         {
-            StartCoroutine(RelockCursorAfterDelay());
+            OptionsManager.Instance.CloseOptions();
         }
-    }
-
-    private System.Collections.IEnumerator RelockCursorAfterDelay()
-    {
-        yield return new WaitForSecondsRealtime(0.1f);
-        Cursor.lockState = CursorLockMode.Locked;
-        Cursor.visible = false;
+        else
+        {
+            gameObject.SetActive(false);
+            Time.timeScale = 1f;
+        }
     }
 
     #endregion
