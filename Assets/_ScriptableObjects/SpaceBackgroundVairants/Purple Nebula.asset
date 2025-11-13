@@ -1,0 +1,23 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4ca5416a5157bc04c8fcc94d6ed32bf6, type: 3}
+  m_Name: Purple Nebula
+  m_EditorClassIdentifier: 
+  deepSpaceColor: {r: 0.019607844, g: 0.02, b: 0.05, a: 1}
+  nebulaColor1: {r: 0.5019608, g: 0.1, b: 0.7019608, a: 1}
+  nebulaColor2: {r: 0.3019608, g: 0.2, b: 0.8, a: 1}
+  starDensity: 0.6
+  starBrightness: 1.2
+  nebulaIntensity: 0.6
+  nebulaTurbulence: 1
+  variantName: Purple Nebula
+  description: 

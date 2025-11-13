@@ -65,7 +65,6 @@ public class CameraManager : MonoBehaviour
             planetCamera = CreatePlanetCamera();
         }
 
-        // Désactive les caméras au départ
         spaceCamera.gameObject.SetActive(false);
         planetCamera.gameObject.SetActive(false);
 
@@ -83,12 +82,15 @@ public class CameraManager : MonoBehaviour
         var vcam = camObj.AddComponent<CinemachineVirtualCamera>();
         vcam.Priority = 20;
 
+        vcam.m_Lens.OrthographicSize = spaceZoomDefault;
+        vcam.m_Lens.NearClipPlane = -100f;
+        vcam.m_Lens.FarClipPlane = 100f;
+
         var composer = camObj.AddComponent<CinemachineFramingTransposer>();
         composer.m_TrackedObjectOffset = Vector3.zero;
         composer.m_XDamping = 1f;
         composer.m_YDamping = 1f;
 
-        // Ajoute CinemachineBrain si nécessaire
         if (Camera.main != null && Camera.main.GetComponent<CinemachineBrain>() == null)
             Camera.main.gameObject.AddComponent<CinemachineBrain>();
 
@@ -110,7 +112,7 @@ public class CameraManager : MonoBehaviour
         composer.m_XDamping = 1f;
         composer.m_YDamping = 1f;
 
-        // Ajoute CinemachineBrain si nécessaire
+        // Ajoute CinemachineBrain si nï¿½cessaire
         if (Camera.main != null && Camera.main.GetComponent<CinemachineBrain>() == null)
             Camera.main.gameObject.AddComponent<CinemachineBrain>();
 

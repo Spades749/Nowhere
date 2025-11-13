@@ -154,8 +154,6 @@ MonoBehaviour:
   desertPlanetPrefab: {fileID: 795361208480040030, guid: a31c4ebe8d75acf4fa2a9c4e41e678af, type: 3}
   rockyPlanetPrefab: {fileID: 3527429159790748701, guid: b58c94c9407437c4eb96c8565047eb83, type: 3}
   forestPlanetPrefab: {fileID: 1361918142804021601, guid: ec44ca727d347394ca00e2b241825c8e, type: 3}
-  spaceBackgroundMaterial: {fileID: 0}
-  starFieldPrefab: {fileID: 0}
 --- !u!4 &327098955
 Transform:
   m_ObjectHideFlags: 0
@@ -166,6 +164,80 @@ Transform:
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 555.0635, y: 222.73946, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &1708449371
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1708449374}
+  - component: {fileID: 1708449373}
+  - component: {fileID: 1708449372}
+  m_Layer: 0
+  m_Name: SpaceBackgroundManager
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &1708449372
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1708449371}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 51cb85a2748d3e344bae7d5e56aee3d7, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  dustParticlePrefab: {fileID: 0}
+  particleCount: 50
+  particleSpawnRadius: 30
+  particleSpeedRange: {x: 0.1, y: 0.5}
+  particleSizeRange: {x: 0.1, y: 0.3}
+--- !u!114 &1708449373
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1708449371}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4fd109ac936643e46a99057135ec7daf, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  backgroundMaterial: {fileID: 2100000, guid: 2f4b50513decd784080a710cb4293bfb, type: 2}
+  backgroundSize: {x: 50, y: 50}
+  parallaxStrength: 0.3
+  enableParallax: 1
+  deepSpaceColor: {r: 0.02, g: 0.02, b: 0.05, a: 1}
+  nebulaColor1: {r: 0.3, g: 0.1, b: 0.5, a: 1}
+  nebulaColor2: {r: 0.1, g: 0.3, b: 0.6, a: 1}
+  starDensity: 0.8
+  starBrightness: 3
+  nebulaIntensity: 0.5
+  nebulaTurbulence: 1
+  enableVariantAnimation: 1
+--- !u!4 &1708449374
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1708449371}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: -0.18248, y: 0.07863, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -339,11 +411,11 @@ Camera:
     y: 0
     width: 1
     height: 1
-  near clip plane: 0.3
+  near clip plane: -100
   far clip plane: 1000
   field of view: 60
   orthographic: 1
-  orthographic size: 5
+  orthographic size: 30
   m_Depth: -1
   m_CullingMask:
     serializedVersion: 2
@@ -490,3 +562,4 @@ SceneRoots:
   - {fileID: 327098955}
   - {fileID: 1739741758}
   - {fileID: 2136089091}
+  - {fileID: 1708449374}

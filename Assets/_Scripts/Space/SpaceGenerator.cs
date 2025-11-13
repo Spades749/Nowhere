@@ -16,10 +16,6 @@ public class SpaceGenerator : MonoBehaviour
     [SerializeField] private GameObject desertPlanetPrefab;
     [SerializeField] private GameObject rockyPlanetPrefab;
     [SerializeField] private GameObject forestPlanetPrefab;
-
-    [Header("Background")]
-    [SerializeField] private Material spaceBackgroundMaterial;
-    [SerializeField] private GameObject starFieldPrefab;
     #endregion
 
     #region Runtime Data
@@ -61,8 +57,6 @@ public class SpaceGenerator : MonoBehaviour
         {
             playerTransform = shipController.transform;
         }
-
-        GenerateStarField();
 
         if (playerTransform != null)
         {
@@ -155,11 +149,20 @@ public class SpaceGenerator : MonoBehaviour
             return null;
         }
 
-        GameObject planetObj = Instantiate(prefab, planetData.worldPosition, Quaternion.identity, transform);
+        Vector3 position = new Vector3(planetData.worldPosition.x, planetData.worldPosition.y, 0f);
+        GameObject planetObj = Instantiate(prefab, position, Quaternion.identity, transform);
         planetObj.name = planetData.planetName;
 
         float scale = GetPlanetScale(planetData.size);
         planetObj.transform.localScale = Vector3.one * scale;
+
+        var spriteRenderer = planetObj.GetComponent<SpriteRenderer>();
+        if (spriteRenderer != null)
+        {
+            spriteRenderer.sortingLayerName = "Default";
+            spriteRenderer.sortingOrder = 0; // Devant le background (-1000)
+            Debug.Log($"Planet '{planetData.planetName}' sprite configured: Z=0, sortingOrder=0");
+        }
 
         PlanetObject planetComponent = planetObj.GetComponent<PlanetObject>();
         if (planetComponent != null)
@@ -232,16 +235,6 @@ public class SpaceGenerator : MonoBehaviour
         chunkDictionary.Remove(chunkCoord);
     }
 
-    private void GenerateStarField()
-    {
-        if (starFieldPrefab != null)
-        {
-            GameObject starField = Instantiate(starFieldPrefab, Vector3.zero, Quaternion.identity);
-            starField.name = "StarField";
-            starField.transform.SetParent(transform);
-        }
-    }
-
     #region Coordinate Conversion
     private Vector2Int WorldToChunkCoord(Vector2 worldPosition)
     {
@@ -279,9 +272,9 @@ public class SpaceGenerator : MonoBehaviour
                 if (planetObj != null)
                 {
                     var planetComponent = planetObj.GetComponent<PlanetObject>();
-                    if (planetComponent != null && planetComponent.Data != null) // ✅ UTILISER .Data
+                    if (planetComponent != null && planetComponent.Data != null)
                     {
-                        visiblePlanets.Add(planetComponent.Data); // ✅ UTILISER .Data
+                        visiblePlanets.Add(planetComponent.Data);
                     }
                 }
             }

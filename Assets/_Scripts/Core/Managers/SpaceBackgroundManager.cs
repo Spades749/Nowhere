@@ -1,0 +1,209 @@
+using UnityEngine;
+
+public class SpaceBackgroundManager : MonoBehaviour
+{
+    public static SpaceBackgroundManager Instance { get; private set; }
+
+    [Header("Background Settings")]
+    [SerializeField] private Material backgroundMaterial;
+    [SerializeField] private Vector2 backgroundSize = new Vector2(100f, 100f);
+
+    [Header("Parallax")]
+    [SerializeField] private float parallaxStrength = 0.3f;
+    [SerializeField] private bool enableParallax = true;
+
+    [Header("Colors")]
+    [SerializeField] private Color deepSpaceColor = new Color(0.02f, 0.02f, 0.05f, 1f);
+    [SerializeField] private Color nebulaColor1 = new Color(0.3f, 0.1f, 0.5f, 1f);
+    [SerializeField] private Color nebulaColor2 = new Color(0.1f, 0.3f, 0.6f, 1f);
+
+    [Header("Stars")]
+    [SerializeField] private float starDensity = 0.5f;
+    [SerializeField] private float starBrightness = 1f;
+
+    [Header("Nebula")]
+    [SerializeField] private float nebulaIntensity = 0.5f;
+    [SerializeField] private float nebulaTurbulence = 1f;
+
+    [Header("Variant Animation")]
+    [SerializeField] private bool enableVariantAnimation = false;
+
+    private GameObject backgroundQuad;
+    private Material runtimeMaterial;
+    private Transform playerTransform;
+    private Vector2 lastPlayerPosition;
+
+    private void Awake()
+    {
+        if (Instance == null)
+        {
+            Instance = this;
+        }
+        else
+        {
+            Destroy(gameObject);
+        }
+    }
+
+    private void Start()
+    {
+        CreateBackground();
+        InitializeBackground();
+    }
+
+    private void Update()
+    {
+        if (playerTransform != null && runtimeMaterial != null)
+        {
+            if (enableParallax)
+            {
+                UpdateParallax();
+            }
+
+            if (enableVariantAnimation)
+            {
+                SetVariantBasedOnPosition(playerTransform.position);
+            }
+        }
+    }
+
+    private void CreateBackground()
+    {
+        backgroundQuad = GameObject.CreatePrimitive(PrimitiveType.Quad);
+        backgroundQuad.name = "SpaceBackground";
+        backgroundQuad.transform.SetParent(transform);
+
+        backgroundQuad.transform.localPosition = Vector3.zero;
+        backgroundQuad.transform.localScale = new Vector3(backgroundSize.x, backgroundSize.y, 1f);
+        backgroundQuad.transform.rotation = Quaternion.identity;
+
+        Destroy(backgroundQuad.GetComponent<Collider>());
+
+        if (backgroundMaterial != null)
+        {
+            runtimeMaterial = new Material(backgroundMaterial);
+
+            var renderer = backgroundQuad.GetComponent<MeshRenderer>();
+            renderer.material = runtimeMaterial;
+
+            renderer.sortingLayerName = "Default";
+            renderer.sortingOrder = -1000;
+
+            Debug.Log($"Background created at Z=0 with sortingOrder=-1000");
+        }
+        else
+        {
+            Debug.LogError("SpaceBackgroundManager: No background material assigned!");
+        }
+    }
+
+    private void InitializeBackground()
+    {
+        if (runtimeMaterial == null) return;
+
+        if (UniverseManager.Instance != null)
+        {
+            float seed = UniverseManager.Instance.SeedHash;
+            runtimeMaterial.SetFloat("_Seed", seed);
+            Debug.Log($"Background initialized with seed: {seed}");
+        }
+
+        runtimeMaterial.SetColor("_DeepSpaceColor", deepSpaceColor);
+        runtimeMaterial.SetColor("_NebulaColor1", nebulaColor1);
+        runtimeMaterial.SetColor("_NebulaColor2", nebulaColor2);
+
+        runtimeMaterial.SetFloat("_StarDensity", starDensity);
+        runtimeMaterial.SetFloat("_StarBrightness", starBrightness);
+        runtimeMaterial.SetFloat("_NebulaIntensity", nebulaIntensity);
+        runtimeMaterial.SetFloat("_NebulaTurbulence", nebulaTurbulence);
+        runtimeMaterial.SetFloat("_ParallaxStrength", parallaxStrength);
+
+        var shipController = FindObjectOfType<ShipController>();
+        if (shipController != null)
+        {
+            playerTransform = shipController.transform;
+            lastPlayerPosition = playerTransform.position;
+        }
+    }
+
+    private void UpdateParallax()
+    {
+        Vector2 currentPosition = playerTransform.position;
+        Vector2 deltaPosition = currentPosition - lastPlayerPosition;
+
+        Vector2 parallaxOffset = -deltaPosition * parallaxStrength * 0.01f;
+
+        if (runtimeMaterial.HasProperty("_ParallaxOffset"))
+        {
+            Vector2 currentOffset = runtimeMaterial.GetVector("_ParallaxOffset");
+            currentOffset += parallaxOffset;
+            runtimeMaterial.SetVector("_ParallaxOffset", currentOffset);
+        }
+
+        lastPlayerPosition = currentPosition;
+
+        backgroundQuad.transform.position = new Vector3(
+            currentPosition.x,
+            currentPosition.y,
+            0f
+        );
+    }
+
+    public void SetStarDensity(float density)
+    {
+        starDensity = density;
+        if (runtimeMaterial != null)
+            runtimeMaterial.SetFloat("_StarDensity", density);
+    }
+
+    public void SetNebulaIntensity(float intensity)
+    {
+        nebulaIntensity = intensity;
+        if (runtimeMaterial != null)
+            runtimeMaterial.SetFloat("_NebulaIntensity", intensity);
+    }
+
+    public void SetNebulaColors(Color color1, Color color2)
+    {
+        nebulaColor1 = color1;
+        nebulaColor2 = color2;
+        if (runtimeMaterial != null)
+        {
+            runtimeMaterial.SetColor("_NebulaColor1", color1);
+            runtimeMaterial.SetColor("_NebulaColor2", color2);
+        }
+    }
+
+    public void SetVariantBasedOnPosition(Vector2 position)
+    {
+        if (runtimeMaterial == null) return;
+
+        float x = position.x * 0.001f;
+        float y = position.y * 0.001f;
+
+        Color nebula1 = new Color(
+            0.3f + Mathf.Sin(x) * 0.2f,
+            0.1f + Mathf.Cos(y) * 0.1f,
+            0.5f + Mathf.Sin(x + y) * 0.2f,
+            1f
+        );
+
+        Color nebula2 = new Color(
+            0.1f + Mathf.Cos(x) * 0.1f,
+            0.3f + Mathf.Sin(y) * 0.2f,
+            0.6f + Mathf.Cos(x - y) * 0.2f,
+            1f
+        );
+
+        runtimeMaterial.SetColor("_NebulaColor1", nebula1);
+        runtimeMaterial.SetColor("_NebulaColor2", nebula2);
+    }
+
+    private void OnDestroy()
+    {
+        if (runtimeMaterial != null)
+        {
+            Destroy(runtimeMaterial);
+        }
+    }
+}
