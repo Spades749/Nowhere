@@ -2,11 +2,14 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 
 [RequireComponent(typeof(Rigidbody2D))]
+[RequireComponent(typeof(Animator))]
 public class PlayerController : MonoBehaviour
 {
     #region Components
     private Rigidbody2D rb;
     private PlayerInput playerInput;
+    private Animator animator;
+    private SpriteRenderer spriteRenderer;
     #endregion
 
     #region Movement Settings
@@ -34,10 +37,17 @@ public class PlayerController : MonoBehaviour
     private bool isGrounded;
     #endregion
 
+    #region Animation State
+    private float currentMoveSpeed;
+    private bool facingRight = true;
+    #endregion
+
     private void Awake()
     {
         rb = GetComponent<Rigidbody2D>();
         playerInput = GetComponent<PlayerInput>();
+        animator = GetComponent<Animator>();
+        spriteRenderer = GetComponent<SpriteRenderer>();
 
         if (rb == null)
         {
@@ -47,6 +57,16 @@ public class PlayerController : MonoBehaviour
         if (playerInput == null)
         {
             Debug.LogError("PlayerInput not found on PlayerController!");
+        }
+
+        if (animator == null)
+        {
+            Debug.LogWarning("Animator not found! Animations will not work.");
+        }
+
+        if (spriteRenderer == null)
+        {
+            spriteRenderer = GetComponentInChildren<SpriteRenderer>();
         }
 
         if (groundCheck == null)
@@ -59,6 +79,14 @@ public class PlayerController : MonoBehaviour
         }
 
         jumpsRemaining = maxJumps;
+    }
+
+    private void Start()
+    {
+        if (CameraManager.Instance != null)
+        {
+            CameraManager.Instance.SetPlanetTarget(transform);
+        }
     }
 
     private void OnEnable()
@@ -98,6 +126,8 @@ public class PlayerController : MonoBehaviour
 
         UpdateGroundCheck();
         HandleJump();
+        UpdateAnimations();
+        HandleFlip();
     }
 
     private void FixedUpdate()
@@ -128,6 +158,8 @@ public class PlayerController : MonoBehaviour
         float targetVelocityX = moveInput.x * moveSpeed;
         float velocityX = Mathf.Lerp(rb.linearVelocity.x, targetVelocityX, acceleration * Time.fixedDeltaTime);
         rb.linearVelocity = new Vector2(velocityX, rb.linearVelocity.y);
+
+        currentMoveSpeed = Mathf.Abs(rb.linearVelocity.x);
     }
     #endregion
 
@@ -158,6 +190,47 @@ public class PlayerController : MonoBehaviour
     }
     #endregion
 
+    #region Animations
+    private void UpdateAnimations()
+    {
+        if (animator == null)
+            return;
+
+        animator.SetFloat("MoveSpeed", currentMoveSpeed);
+        animator.SetFloat("VelocityY", rb.linearVelocity.y);
+        animator.SetBool("IsGrounded", isGrounded);
+    }
+
+    private void HandleFlip()
+    {
+        if (moveInput.x > 0 && !facingRight)
+        {
+            Flip();
+        }
+        else if (moveInput.x < 0 && facingRight)
+        {
+            Flip();
+        }
+    }
+
+    private void Flip()
+    {
+        facingRight = !facingRight;
+
+        if (spriteRenderer != null)
+        {
+            spriteRenderer.flipX = !facingRight;
+        }
+        else
+        {
+            Vector3 scale = transform.localScale;
+            scale.x *= -1;
+            transform.localScale = scale;
+        }
+    }
+    #endregion
+
+    #region Gizmos
     private void OnDrawGizmosSelected()
     {
         if (groundCheck != null)
@@ -166,4 +239,5 @@ public class PlayerController : MonoBehaviour
             Gizmos.DrawWireSphere(groundCheck.position, groundCheckRadius);
         }
     }
+    #endregion
 }
