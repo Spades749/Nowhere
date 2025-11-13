@@ -163,10 +163,20 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: bff0a457299b69c489c90ed8bb13350c, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  interactionRange: 1000
+  interactionRange: 10
   planetLayer:
-    serializedVersion: 2
     m_Bits: 128
+  nearbyPlanet:
+    chunkCoordinate: {x: 0, y: 0}
+    worldPosition: {x: 0, y: 0}
+    planetSeed: 0
+    planetType: 0
+    planetName: 
+    size: 0
+    hasBeenVisited: 0
+    hasModifications: 0
+  playerTransform: {fileID: 0}
+  canInteract: 0
 --- !u!1 &327098953
 GameObject:
   m_ObjectHideFlags: 0
