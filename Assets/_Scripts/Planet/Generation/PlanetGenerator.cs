@@ -79,7 +79,7 @@ public class PlanetGenerator : MonoBehaviour
         PlanetData testPlanet = new PlanetData
         {
             planetName = "TestWorld",
-            planetType = PlanetType.Aquatic,
+            planetType = PlanetType.Forest,
             planetSeed = UnityEngine.Random.Range(0, int.MaxValue),
             size = PlanetSize.Medium
         };

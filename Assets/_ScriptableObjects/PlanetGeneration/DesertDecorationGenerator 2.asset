@@ -1,0 +1,31 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a74f659274112964499bb14e99f4f34b, type: 3}
+  m_Name: DesertDecorationGenerator 2
+  m_EditorClassIdentifier: 
+  decorationLayers:
+  - layerName: Trees
+    enabled: 1
+    spawnChance: 0.08
+    minSpacing: 5
+    maxSpacing: 12
+    useHeightRestriction: 0
+    minHeight: 0
+    maxHeight: 0
+    decorationSprites:
+    - {fileID: 21300000, guid: d6b59568abf74194083f511a970fdac1, type: 3}
+    - {fileID: 21300000, guid: 51781146055ea124aaf356edd3470d26, type: 3}
+    - {fileID: 21300000, guid: d3e41f99a74965b428e2911786e35790, type: 3}
+    validGroundTypes: 0100000004000000
+    requiresAirAbove: 1
+  stepDelay: 10
+  debugMode: 1
