@@ -24,6 +24,10 @@ public class CameraManager : MonoBehaviour
     [SerializeField] private float planetZoomMin = 3f;
     [SerializeField] private float planetZoomMax = 8f;
     [SerializeField] private float planetZoomDefault = 5f;
+
+    [Header("Planet Camera Follow Settings")]
+    [SerializeField] private Vector3 planetCameraOffset = new Vector3(0, 2f, -10f);
+    [SerializeField] private float planetCameraDamping = 1.5f;
     #endregion
 
     #region Target References
@@ -113,9 +117,13 @@ public class CameraManager : MonoBehaviour
         lens.OrthographicSize = planetZoomDefault;
         vcam.Lens = lens;
 
+        // Configuration amelioree pour le suivi du joueur
         var composer = camObj.AddComponent<CinemachinePositionComposer>();
         composer.CameraDistance = 10f;
-        composer.Damping = new Vector3(1f, 1f, 0f);
+        composer.Damping = new Vector3(planetCameraDamping, planetCameraDamping, 0f);
+
+        // Offset pour positionner la camera legerement au-dessus du joueur
+        composer.TargetOffset = new Vector3(0, 1f, 0);
 
         vcam.Priority.Value = 10;
 
@@ -181,19 +189,21 @@ public class CameraManager : MonoBehaviour
             return;
         }
 
+        // Essaie de trouver le joueur si pas deja assigne
         if (planetTarget == null)
         {
-            var playerController = FindObjectOfType<PlayerController>();
-            if (playerController != null)
-            {
-                planetTarget = playerController.transform;
-            }
+            FindAndSetPlanetTarget();
         }
 
         if (planetTarget != null)
         {
             planetCamera.Follow = planetTarget;
             planetCamera.LookAt = planetTarget;
+            Debug.Log($"Planet camera following: {planetTarget.name}");
+        }
+        else
+        {
+            Debug.LogWarning("No planet target found! Camera will not follow anything.");
         }
 
         planetCamera.gameObject.SetActive(true);
@@ -207,6 +217,19 @@ public class CameraManager : MonoBehaviour
 
         currentCamera = planetCamera;
         Debug.Log("Switched to Planet Camera");
+    }
+
+    private void FindAndSetPlanetTarget()
+    {
+        var playerController = FindObjectOfType<PlayerController>();
+        if (playerController != null)
+        {
+            SetPlanetTarget(playerController.transform);
+        }
+        else
+        {
+            Debug.LogWarning("PlayerController not found in scene!");
+        }
     }
 
     public void SetSpaceZoom(float zoom)
@@ -242,10 +265,28 @@ public class CameraManager : MonoBehaviour
     public void SetPlanetTarget(Transform target)
     {
         planetTarget = target;
-        if (planetCamera != null && currentCamera == planetCamera)
+        if (planetCamera != null)
         {
             planetCamera.Follow = target;
             planetCamera.LookAt = target;
+            Debug.Log($"Planet target set to: {target.name}");
         }
     }
+
+    #region Public Utilities
+    public CinemachineCamera GetCurrentCamera()
+    {
+        return currentCamera;
+    }
+
+    public bool IsPlanetCameraActive()
+    {
+        return currentCamera == planetCamera;
+    }
+
+    public bool IsSpaceCameraActive()
+    {
+        return currentCamera == spaceCamera;
+    }
+    #endregion
 }

@@ -13,7 +13,8 @@ public class PlanetChunkManager : MonoBehaviour
     #region Tilemap
     [Header("Tilemap")]
     [SerializeField] private Tilemap tilemap;
-    
+    [SerializeField] private TilemapCollider2D tilemapCollider;
+
     private PlanetTilesetConfig tilesetConfig;
     private TileAutotiler autotiler;
     #endregion
@@ -31,7 +32,7 @@ public class PlanetChunkManager : MonoBehaviour
         tilesetConfig = config;
 
         InitializeTilemap();
-        
+
         if (tilesetConfig != null && planetGenerator.CurrentPlanet != null)
         {
             autotiler = new TileAutotiler(tilesetConfig, planetGenerator.CurrentPlanet.planetSeed);
@@ -79,7 +80,48 @@ public class PlanetChunkManager : MonoBehaviour
             renderer.sortingLayerName = "Default";
             renderer.sortingOrder = 0;
 
-            Debug.Log("Tilemap created");
+            // === AJOUT CRITIQUE : TilemapCollider2D ===
+            tilemapCollider = tilemapChild.AddComponent<TilemapCollider2D>();
+
+            // Configuration du collider
+            tilemapCollider.maximumTileChangeCount = 1000;
+
+            // Ajoute un CompositeCollider2D pour optimiser les collisions
+            var compositeCollider = tilemapChild.AddComponent<CompositeCollider2D>();
+            compositeCollider.geometryType = CompositeCollider2D.GeometryType.Polygons;
+
+            // Configure le Rigidbody2D requis par CompositeCollider2D
+            var rb = tilemapChild.GetComponent<Rigidbody2D>();
+            if (rb == null)
+            {
+                rb = tilemapChild.AddComponent<Rigidbody2D>();
+            }
+            rb.bodyType = RigidbodyType2D.Static;
+
+            // Connecte le TilemapCollider au CompositeCollider
+            tilemapCollider.usedByComposite = true;
+
+            // Configure le layer pour les collisions
+            tilemapChild.layer = LayerMask.NameToLayer("Ground");
+            if (tilemapChild.layer == -1)
+            {
+                Debug.LogWarning("Layer 'Ground' not found! Using default layer. Please create a 'Ground' layer in your project.");
+            }
+
+            Debug.Log("Tilemap with collisions created successfully!");
+        }
+        else
+        {
+            // Si le tilemap existe deja, verifie qu'il a un collider
+            if (tilemapCollider == null)
+            {
+                tilemapCollider = tilemap.GetComponent<TilemapCollider2D>();
+                if (tilemapCollider == null)
+                {
+                    tilemapCollider = tilemap.gameObject.AddComponent<TilemapCollider2D>();
+                    Debug.Log("TilemapCollider2D added to existing tilemap");
+                }
+            }
         }
     }
 
@@ -200,7 +242,7 @@ public class PlanetChunkManager : MonoBehaviour
         {
             TileCategory category = GetTileCategory(tileType);
             Tile tile = autotiler.GetTileForPosition(x, y, planetGenerator, category);
-            
+
             if (tile != null)
             {
                 tilemap.SetTile(tilePos, tile);
@@ -239,18 +281,17 @@ public class PlanetChunkManager : MonoBehaviour
 
     public void RefreshAllChunks()
     {
-        Debug.Log("Clearing and regenerating all chunks with proper autotiling...");
-    
+        Debug.Log("Clearing and regenerating all chunks with proper autotiling and collisions...");
+
         chunks.Clear();
         tilemap.ClearAllTiles();
-    
+
         if (playerTransform != null)
         {
             RenderChunksAroundPlayer();
         }
         else
         {
-            // Si pas de joueur, render au moins le chunk central
             Vector2Int centerChunk = new Vector2Int(0, 0);
             for (int x = -renderDistance; x <= renderDistance; x++)
             {
@@ -260,10 +301,10 @@ public class PlanetChunkManager : MonoBehaviour
                 }
             }
         }
-    
-        Debug.Log("Chunks refreshed successfully!");
+
+        Debug.Log("Chunks refreshed successfully with collisions!");
     }
-    
+
     public void UpdateTilesetConfig(PlanetTilesetConfig newConfig)
     {
         tilesetConfig = newConfig;
