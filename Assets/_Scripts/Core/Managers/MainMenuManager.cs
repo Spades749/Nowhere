@@ -16,7 +16,7 @@ public class MainMenuManager : MonoBehaviour
     [SerializeField] private TextMeshProUGUI currentSeedText;
     [SerializeField] private GameObject seedPanel;
 
-    [Header("Optional: Custom Seed Input")]
+    [Header("Custom Seed Input")]
     [SerializeField] private TMP_InputField customSeedInput;
     [SerializeField] private Button generateWithCustomSeedButton;
 
@@ -243,7 +243,7 @@ public class MainMenuManager : MonoBehaviour
     }
 
     #endregion
-
+    
     #region Toggle Seed Panel
 
     public void ToggleSeedPanel()

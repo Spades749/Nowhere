@@ -46,10 +46,15 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   universeSeed: 
   useRandomSeed: 1
-  planetDensity: 0.1
   spaceChunkSize: 100
   minDistanceBetweenPlanets: 50
+  maxPlanetsPerChunk: 3
+  basePlanetDensity: 0.4
+  noiseScale: 0.05
+  noiseDensityMultiplier: 2
   aquaticChance: 0.25
   desertChance: 0.25
   rockyChance: 0.25
   forestChance: 0.25
+  showPlanetTypeDistribution: 0
+  showGenerationDebug: 0

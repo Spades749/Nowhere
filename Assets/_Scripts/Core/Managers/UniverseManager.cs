@@ -20,7 +20,7 @@ public class UniverseManager : MonoBehaviour
     #endregion
 
     #region Planet Generation Settings
-    [Header("Planet Generation - Enhanced")]
+    [Header("Planet Generation")]
     [SerializeField] private int spaceChunkSize = 100;
     [SerializeField] private float minDistanceBetweenPlanets = 30f;
     [SerializeField] private int maxPlanetsPerChunk = 3;
