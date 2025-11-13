@@ -1,4 +1,4 @@
-using UnityEngine;
+﻿using UnityEngine;
 using System.Collections.Generic;
 using Cysharp.Threading.Tasks;
 
@@ -12,7 +12,7 @@ public class UniverseManager : MonoBehaviour
     [SerializeField] private bool useRandomSeed = true;
 
     private int seedHash;
-    private Dictionary<Vector2Int, PlanetData> generatedPlanets = new Dictionary<Vector2Int, PlanetData>();
+    private Dictionary<Vector2Int, List<PlanetData>> generatedPlanets = new Dictionary<Vector2Int, List<PlanetData>>();
 
     public string UniverseSeed => universeSeed;
     public int SeedHash => seedHash;
@@ -20,22 +20,39 @@ public class UniverseManager : MonoBehaviour
     #endregion
 
     #region Planet Generation Settings
-    [Header("Planet Generation")]
-    [SerializeField] private float planetDensity = 0.1f;
+    [Header("Planet Generation - Enhanced")]
     [SerializeField] private int spaceChunkSize = 100;
-    [SerializeField] private float minDistanceBetweenPlanets = 50f;
+    [SerializeField] private float minDistanceBetweenPlanets = 30f;
+    [SerializeField] private int maxPlanetsPerChunk = 3;
+    [SerializeField] private float basePlanetDensity = 0.4f;
+
+    [Header("Noise Settings for Density Variation")]
+    [SerializeField] private float noiseScale = 0.05f;
+    [SerializeField] private float noiseDensityMultiplier = 2.0f;
 
     [Header("Planet Types Distribution")]
     [SerializeField] private float aquaticChance = 0.25f;
     [SerializeField] private float desertChance = 0.25f;
     [SerializeField] private float rockyChance = 0.25f;
     [SerializeField] private float forestChance = 0.25f;
+
+    [Header("Debug")]
+    [SerializeField] private bool showPlanetTypeDistribution = false;
+    [SerializeField] private bool showGenerationDebug = false;
     #endregion
 
     #region Events
     public System.Action<PlanetData> OnPlanetGenerated;
     public System.Action<string> OnUniverseSeedChanged;
     #endregion
+
+    private Dictionary<PlanetType, int> planetTypeCount = new Dictionary<PlanetType, int>
+    {
+        { PlanetType.Aquatic, 0 },
+        { PlanetType.Desert, 0 },
+        { PlanetType.Rocky, 0 },
+        { PlanetType.Forest, 0 }
+    };
 
     private void Awake()
     {
@@ -105,58 +122,175 @@ public class UniverseManager : MonoBehaviour
 
         generatedPlanets.Clear();
 
+        planetTypeCount[PlanetType.Aquatic] = 0;
+        planetTypeCount[PlanetType.Desert] = 0;
+        planetTypeCount[PlanetType.Rocky] = 0;
+        planetTypeCount[PlanetType.Forest] = 0;
+
         OnUniverseSeedChanged?.Invoke(universeSeed);
         Debug.Log($"Universe seed set to: {universeSeed} (hash: {seedHash})");
     }
 
-    public PlanetData GetOrGeneratePlanetAt(Vector2 worldPosition)
+    public List<PlanetData> GetPlanetsInRadius(Vector2 center, float radius)
     {
-        Vector2Int chunkCoord = WorldToChunkCoord(worldPosition);
+        List<PlanetData> planetsInRadius = new List<PlanetData>();
 
+        int chunkRadius = Mathf.CeilToInt(radius / spaceChunkSize) + 1;
+        Vector2Int centerChunk = WorldToChunkCoord(center);
+
+        for (int x = -chunkRadius; x <= chunkRadius; x++)
+        {
+            for (int y = -chunkRadius; y <= chunkRadius; y++)
+            {
+                Vector2Int chunkCoord = centerChunk + new Vector2Int(x, y);
+
+                List<PlanetData> chunkPlanets = GetOrGeneratePlanetsInChunk(chunkCoord);
+
+                foreach (PlanetData planet in chunkPlanets)
+                {
+                    if (Vector2.Distance(center, planet.worldPosition) <= radius)
+                    {
+                        planetsInRadius.Add(planet);
+                    }
+                }
+            }
+        }
+
+        return planetsInRadius;
+    }
+
+    private List<PlanetData> GetOrGeneratePlanetsInChunk(Vector2Int chunkCoord)
+    {
         if (generatedPlanets.ContainsKey(chunkCoord))
         {
             return generatedPlanets[chunkCoord];
         }
 
-        if (!ShouldGeneratePlanetAt(chunkCoord))
+        List<PlanetData> planets = GeneratePlanetsInChunk(chunkCoord);
+        generatedPlanets[chunkCoord] = planets;
+
+        foreach (PlanetData planet in planets)
         {
-            return null;
+            OnPlanetGenerated?.Invoke(planet);
         }
 
-        PlanetData planet = GeneratePlanet(chunkCoord, worldPosition);
-        generatedPlanets[chunkCoord] = planet;
-
-        OnPlanetGenerated?.Invoke(planet);
-
-        return planet;
+        return planets;
     }
 
-    private bool ShouldGeneratePlanetAt(Vector2Int chunkCoord)
+    private List<PlanetData> GeneratePlanetsInChunk(Vector2Int chunkCoord)
     {
-        int localSeed = CombineSeeds(seedHash, chunkCoord.x, chunkCoord.y);
-        System.Random rng = new System.Random(localSeed);
+        List<PlanetData> planets = new List<PlanetData>();
 
-        return rng.NextDouble() < planetDensity;
-    }
+        int chunkSeed = CombineSeeds(seedHash, chunkCoord.x, chunkCoord.y);
+        System.Random rng = new System.Random(chunkSeed);
 
-    private PlanetData GeneratePlanet(Vector2Int chunkCoord, Vector2 worldPosition)
-    {
-        int localSeed = CombineSeeds(seedHash, chunkCoord.x, chunkCoord.y);
-        System.Random rng = new System.Random(localSeed);
+        // ✅ CALCUL DE LA DENSITÉ AVEC PERLIN NOISE
+        float chunkWorldX = chunkCoord.x * spaceChunkSize;
+        float chunkWorldY = chunkCoord.y * spaceChunkSize;
 
-        PlanetData planet = new PlanetData
+        float noiseValue = Mathf.PerlinNoise(
+            chunkWorldX * noiseScale + seedHash * 0.001f,
+            chunkWorldY * noiseScale + seedHash * 0.001f
+        );
+
+        // Densité varie entre basePlanetDensity et basePlanetDensity * noiseDensityMultiplier
+        float chunkDensity = basePlanetDensity * (1.0f + noiseValue * noiseDensityMultiplier);
+
+        if (showGenerationDebug)
         {
-            chunkCoordinate = chunkCoord,
-            worldPosition = worldPosition,
-            planetSeed = localSeed,
-            planetType = DeterminePlanetType(rng),
-            planetName = GeneratePlanetName(rng),
-            size = DeterminePlanetSize(rng)
-        };
+            Debug.Log($"Chunk {chunkCoord}: noise={noiseValue:F2}, density={chunkDensity:F2}");
+        }
 
-        Debug.Log($"Generated planet '{planet.planetName}' ({planet.planetType}) at {chunkCoord}");
+        // ✅ DÉTERMINER LE NOMBRE DE PLANÈTES DANS CE CHUNK
+        int planetCount = 0;
+        for (int i = 0; i < maxPlanetsPerChunk; i++)
+        {
+            if (rng.NextDouble() < chunkDensity)
+            {
+                planetCount++;
+            }
+        }
 
-        return planet;
+        if (planetCount == 0)
+            return planets;
+
+        // ✅ GÉNÉRER DES POSITIONS AVEC JITTER + POISSON DISK
+        List<Vector2> positions = GeneratePlanetPositions(chunkCoord, planetCount, rng);
+
+        // ✅ CRÉER UNE PLANÈTE POUR CHAQUE POSITION
+        for (int i = 0; i < positions.Count; i++)
+        {
+            int planetSeed = CombineSeeds(chunkSeed, i, 777);
+
+            PlanetData planet = new PlanetData
+            {
+                chunkCoordinate = chunkCoord,
+                worldPosition = positions[i],
+                planetSeed = planetSeed,
+                planetType = DeterminePlanetType(new System.Random(CombineSeeds(planetSeed, 42))),
+                planetName = GeneratePlanetName(new System.Random(CombineSeeds(planetSeed, 84))),
+                size = DeterminePlanetSize(new System.Random(CombineSeeds(planetSeed, 126)))
+            };
+
+            planets.Add(planet);
+            planetTypeCount[planet.planetType]++;
+
+            Debug.Log($"Generated planet '{planet.planetName}' ({planet.planetType}) at {planet.worldPosition}");
+        }
+
+        if (showPlanetTypeDistribution && GetTotalPlanetCount() % 20 == 0)
+        {
+            PrintPlanetDistribution();
+        }
+
+        return planets;
+    }
+
+    private List<Vector2> GeneratePlanetPositions(Vector2Int chunkCoord, int count, System.Random rng)
+    {
+        List<Vector2> positions = new List<Vector2>();
+        Vector2 chunkWorldPos = ChunkToWorldCoord(chunkCoord);
+        float halfSize = spaceChunkSize * 0.5f;
+
+        // ✅ MÉTHODE : POISSON DISK SAMPLING SIMPLIFIÉ
+        int maxAttempts = 30;
+
+        for (int i = 0; i < count; i++)
+        {
+            Vector2 newPos = Vector2.zero;
+            bool validPosition = false;
+
+            for (int attempt = 0; attempt < maxAttempts; attempt++)
+            {
+                // Position aléatoire dans le chunk avec marge
+                float margin = minDistanceBetweenPlanets * 0.5f;
+                float randomX = (float)(rng.NextDouble() * (spaceChunkSize - margin * 2) - halfSize + margin);
+                float randomY = (float)(rng.NextDouble() * (spaceChunkSize - margin * 2) - halfSize + margin);
+
+                newPos = chunkWorldPos + new Vector2(randomX, randomY);
+
+                // Vérifier distance avec planètes existantes dans ce chunk
+                validPosition = true;
+                foreach (Vector2 existingPos in positions)
+                {
+                    if (Vector2.Distance(newPos, existingPos) < minDistanceBetweenPlanets)
+                    {
+                        validPosition = false;
+                        break;
+                    }
+                }
+
+                if (validPosition)
+                    break;
+            }
+
+            if (validPosition)
+            {
+                positions.Add(newPos);
+            }
+        }
+
+        return positions;
     }
 
     private PlanetType DeterminePlanetType(System.Random rng)
@@ -187,40 +321,16 @@ public class UniverseManager : MonoBehaviour
 
     private string GeneratePlanetName(System.Random rng)
     {
-        string[] prefixes = { "Nova", "Stella", "Terra", "Aqua", "Geo", "Aether", "Cosmo", "Pyro" };
-        string[] suffixes = { "Prime", "Minor", "Major", "Alpha", "Beta", "Gamma", "Delta", "Omega" };
+        string[] prefixes = { "Nova", "Stella", "Terra", "Aqua", "Geo", "Aether", "Cosmo", "Pyro",
+                              "Nexus", "Zenith", "Orbis", "Helix", "Cipher", "Vortex", "Echo", "Prism" };
+        string[] suffixes = { "Prime", "Minor", "Major", "Alpha", "Beta", "Gamma", "Delta", "Omega",
+                              "Nexus", "Core", "Edge", "Reach", "Haven", "Point", "Station", "Outpost" };
 
         string prefix = prefixes[rng.Next(prefixes.Length)];
         string suffix = suffixes[rng.Next(suffixes.Length)];
         int number = rng.Next(100, 999);
 
         return $"{prefix}-{number}-{suffix}";
-    }
-
-    public List<PlanetData> GetPlanetsInRadius(Vector2 center, float radius)
-    {
-        List<PlanetData> planetsInRadius = new List<PlanetData>();
-
-        int chunkRadius = Mathf.CeilToInt(radius / spaceChunkSize) + 1;
-        Vector2Int centerChunk = WorldToChunkCoord(center);
-
-        for (int x = -chunkRadius; x <= chunkRadius; x++)
-        {
-            for (int y = -chunkRadius; y <= chunkRadius; y++)
-            {
-                Vector2Int chunkCoord = centerChunk + new Vector2Int(x, y);
-                Vector2 chunkWorldPos = ChunkToWorldCoord(chunkCoord);
-
-                PlanetData planet = GetOrGeneratePlanetAt(chunkWorldPos);
-
-                if (planet != null && Vector2.Distance(center, planet.worldPosition) <= radius)
-                {
-                    planetsInRadius.Add(planet);
-                }
-            }
-        }
-
-        return planetsInRadius;
     }
 
     #region Coordinate Conversion
@@ -254,13 +364,37 @@ public class UniverseManager : MonoBehaviour
     #endregion
 
     #region Debug
+    private int GetTotalPlanetCount()
+    {
+        return planetTypeCount[PlanetType.Aquatic] +
+               planetTypeCount[PlanetType.Desert] +
+               planetTypeCount[PlanetType.Rocky] +
+               planetTypeCount[PlanetType.Forest];
+    }
+
     public void DebugPrintUniverseInfo()
     {
         Debug.Log($"=== UNIVERSE INFO ===");
         Debug.Log($"Seed: {universeSeed}");
         Debug.Log($"Seed Hash: {seedHash}");
-        Debug.Log($"Generated Planets: {generatedPlanets.Count}");
+        Debug.Log($"Generated Chunks: {generatedPlanets.Count}");
+        Debug.Log($"Total Planets: {GetTotalPlanetCount()}");
+        PrintPlanetDistribution();
         Debug.Log($"=====================");
+    }
+
+    private void PrintPlanetDistribution()
+    {
+        int total = GetTotalPlanetCount();
+
+        if (total == 0) return;
+
+        Debug.Log($"=== PLANET DISTRIBUTION ({total} planets) ===");
+        Debug.Log($"Aquatic: {planetTypeCount[PlanetType.Aquatic]} ({(float)planetTypeCount[PlanetType.Aquatic] / total * 100:F1}%)");
+        Debug.Log($"Desert: {planetTypeCount[PlanetType.Desert]} ({(float)planetTypeCount[PlanetType.Desert] / total * 100:F1}%)");
+        Debug.Log($"Rocky: {planetTypeCount[PlanetType.Rocky]} ({(float)planetTypeCount[PlanetType.Rocky] / total * 100:F1}%)");
+        Debug.Log($"Forest: {planetTypeCount[PlanetType.Forest]} ({(float)planetTypeCount[PlanetType.Forest] / total * 100:F1}%)");
+        Debug.Log($"=========================================");
     }
     #endregion
 }

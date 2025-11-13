@@ -26,11 +26,11 @@ public class ShipController : MonoBehaviour
 
     #region Input State
     private Vector2 moveInput;
-    private bool interactPressed;
     #endregion
 
-    #region Nearby Planet
+    #region Nearby Planet State
     private PlanetData nearbyPlanet;
+    private bool wasNearPlanet = false;
     #endregion
 
     private void Awake()
@@ -75,6 +75,8 @@ public class ShipController : MonoBehaviour
                 actions["Interact"].performed -= OnInteract;
             }
         }
+
+        HidePlanetUI();
     }
 
     private void Update()
@@ -106,7 +108,6 @@ public class ShipController : MonoBehaviour
 
     private void OnInteract(InputAction.CallbackContext context)
     {
-        interactPressed = true;
         TryInteractWithPlanet();
     }
     #endregion
@@ -147,17 +148,18 @@ public class ShipController : MonoBehaviour
     {
         Collider2D[] colliders = Physics2D.OverlapCircleAll(transform.position, interactionRange, planetLayer);
 
+        PlanetData closestPlanet = null;
+        float closestDistance = interactionRange;
+
         if (colliders.Length > 0)
         {
-            float closestDistance = float.MaxValue;
-            PlanetData closestPlanet = null;
-
             foreach (Collider2D col in colliders)
             {
                 PlanetObject planetObj = col.GetComponent<PlanetObject>();
                 if (planetObj != null && planetObj.Data != null)
                 {
                     float distance = Vector2.Distance(transform.position, col.transform.position);
+
                     if (distance < closestDistance)
                     {
                         closestDistance = distance;
@@ -165,35 +167,94 @@ public class ShipController : MonoBehaviour
                     }
                 }
             }
-
-            if (closestPlanet != null)
-            {
-                nearbyPlanet = closestPlanet;
-            }
         }
-        else
+
+        if (closestPlanet != null && closestPlanet != nearbyPlanet)
         {
+            nearbyPlanet = closestPlanet;
+            wasNearPlanet = true;
+
+            ShowPlanetUI(nearbyPlanet);
+
+            if (GameManager.Instance != null)
+            {
+                GameManager.Instance.SetNearbyPlanet(nearbyPlanet);
+            }
+
+            Debug.Log($"Nearby planet: {nearbyPlanet.planetName} (distance: {closestDistance:F1})");
+        }
+        else if (closestPlanet == null && wasNearPlanet)
+        {
+            HidePlanetUI();
+
+            if (GameManager.Instance != null)
+            {
+                GameManager.Instance.ClearNearbyPlanet();
+            }
+
             nearbyPlanet = null;
+            wasNearPlanet = false;
+
+            Debug.Log("Left planet proximity");
+        }
+    }
+
+    private void ShowPlanetUI(PlanetData planet)
+    {
+        if (PlanetInteractionUI.Instance != null)
+        {
+            PlanetInteractionUI.Instance.ShowPlanetInteraction(planet.planetName);
+        }
+    }
+
+    private void HidePlanetUI()
+    {
+        if (PlanetInteractionUI.Instance != null)
+        {
+            PlanetInteractionUI.Instance.HidePlanetInteraction();
         }
     }
 
     private void TryInteractWithPlanet()
     {
-        if (nearbyPlanet != null)
+        if (nearbyPlanet == null)
         {
-            Debug.Log($"Interacting with planet: {nearbyPlanet.planetName}");
+            Debug.LogWarning("No planet nearby to interact with!");
+            return;
+        }
 
-            if (GameManager.Instance != null)
-            {
-                GameManager.Instance.EnterPlanet(nearbyPlanet);
-            }
+        Debug.Log($"Interacting with planet: {nearbyPlanet.planetName}");
+
+        HidePlanetUI();
+
+        if (GameManager.Instance != null)
+        {
+            GameManager.Instance.EnterPlanet(nearbyPlanet);
+        }
+        else
+        {
+            Debug.LogError("GameManager not found!");
         }
     }
     #endregion
 
+    #region Gizmos
     private void OnDrawGizmosSelected()
     {
-        Gizmos.color = Color.yellow;
+        Gizmos.color = nearbyPlanet != null ? Color.green : Color.yellow;
         Gizmos.DrawWireSphere(transform.position, interactionRange);
+
+        if (nearbyPlanet != null && Application.isPlaying)
+        {
+            Gizmos.color = Color.cyan;
+            Gizmos.DrawLine(transform.position, nearbyPlanet.worldPosition);
+        }
     }
+    #endregion
+
+    #region Public Accessors
+    public PlanetData NearbyPlanet => nearbyPlanet;
+    public bool IsNearPlanet => nearbyPlanet != null;
+    public float InteractionRange => interactionRange;
+    #endregion
 }
