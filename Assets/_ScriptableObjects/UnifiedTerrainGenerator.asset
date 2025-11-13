@@ -14,15 +14,26 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   maxSteps: 20
   stepDelay: 50
-  terrainScale: 50
-  terrainAmplitude: 30
-  groundHeightRatio: 0.6
-  surfaceLayerDepth: 5
+  terrainScale: 100
+  terrainAmplitude: 40
+  groundHeightRatio: 0.5
+  smoothTerrain: 1
+  maxHeightDifference: 2
+  useStaircaseMode: 1
+  minStepWidth: 3
+  flatZoneProbability: 0.097
+  minFlatZoneLength: 5
+  maxFlatZoneLength: 15
+  useDetailNoise: 0
+  detailScale: 15
+  detailAmplitude: 8
+  surfaceLayerDepth: 3
   dirtLayerDepth: 20
   generateCaves: 0
   caveFrequency: 0.05
-  caveThreshold: 0.6
-  minCaveDepth: 30
-  octaves: 4
+  caveThreshold: 0.5
+  minCaveDepth: 10
+  caveSmoothingPasses: 3
+  octaves: 6
   persistence: 0.5
   lacunarity: 2

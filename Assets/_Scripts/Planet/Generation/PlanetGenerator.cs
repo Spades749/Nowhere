@@ -17,6 +17,9 @@ public class PlanetGenerator : MonoBehaviour
     [Header("Generation Method")]
     [SerializeField] private UnifiedTerrainGenerator terrainGenerator;
     
+    [Header("Decoration Generator")]
+    [SerializeField] private DecorationGenerator decorationGenerator;  
+    
     [Header("Tileset Configs")]
     [SerializeField] private PlanetTilesetConfig aquaticTileset;
     [SerializeField] private PlanetTilesetConfig desertTileset;
@@ -113,52 +116,67 @@ public class PlanetGenerator : MonoBehaviour
             Debug.LogWarning("Already generating a planet!");
             return;
         }
-
+    
         isGenerating = true;
         isGenerated = false;
-
+    
         OnGenerationStarted?.Invoke(currentPlanet);
-
+    
+        // Crée un CancellationTokenSource pour pouvoir annuler
+        var cts = new System.Threading.CancellationTokenSource();
+    
         try
         {
             await InitializeGrid(planetWidth, planetHeight);
             OnGenerationProgress?.Invoke(0.2f);
-
+    
             currentTileset = GetTilesetForType(currentPlanet.planetType);
             if (currentTileset != null)
             {
                 currentTileset.GenerateTiles();
             }
-
+    
             InitializeChunkManager();
             OnGenerationProgress?.Invoke(0.3f);
-
+    
             await GenerateTerrain();
             OnGenerationProgress?.Invoke(0.7f);
-
-
+            
+            // CORRECTION : Passe le token ici
+            if (decorationGenerator != null)
+            {
+                Debug.Log("Generating decorations...");
+                await decorationGenerator.Generate(this, currentPlanet.planetSeed, cts.Token);
+                OnGenerationProgress?.Invoke(0.85f);
+            }
+    
             if (chunkManager != null)
             {
                 Debug.Log("Refreshing chunks with autotiling...");
                 chunkManager.RefreshAllChunks();
             }
             OnGenerationProgress?.Invoke(0.9f);
-
+    
             await FinalizeGeneration();
             OnGenerationProgress?.Invoke(1.0f);
-
+    
             isGenerated = true;
             OnGenerationCompleted?.Invoke(currentPlanet);
-
+    
             Debug.Log($"Planet generation completed: {currentPlanet.planetName}");
+        }
+        catch (System.OperationCanceledException)
+        {
+            Debug.LogWarning("Planet generation was cancelled.");
         }
         catch (Exception e)
         {
-            Debug.LogError($"Error during planet generation: {e.Message}");
+            Debug.LogError($"Error during planet generation: {e.Message}\n{e.StackTrace}");
         }
         finally
         {
             isGenerating = false;
+            cts?.Dispose();
         }
     }
 
@@ -167,7 +185,7 @@ public class PlanetGenerator : MonoBehaviour
         return size switch
         {
             PlanetSize.Small => 256,
-            PlanetSize.Medium => 512,
+            PlanetSize.Medium => 1000,
             PlanetSize.Large => 1024,
             _ => 512
         };
@@ -178,7 +196,7 @@ public class PlanetGenerator : MonoBehaviour
         return size switch
         {
             PlanetSize.Small => 5,
-            PlanetSize.Medium => 50,
+            PlanetSize.Medium => 150,
             PlanetSize.Large => 10,
             _ => 5
         };

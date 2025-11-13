@@ -1,0 +1,65 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a74f659274112964499bb14e99f4f34b, type: 3}
+  m_Name: AquaticDecorationGenerator
+  m_EditorClassIdentifier: 
+  decorationLayers:
+  - layerName: Snowy Trees
+    enabled: 1
+    spawnChance: 0.08
+    minSpacing: 5
+    maxSpacing: 12
+    useHeightRestriction: 0
+    minHeight: 0
+    maxHeight: 0
+    decorationSprites:
+    - {fileID: 21300000, guid: b4d383e43ec52a941afff87a388dfe3f, type: 3}
+    - {fileID: 21300000, guid: fa0fde5e42aa4f94aba1c0b9e3af547f, type: 3}
+    - {fileID: 21300000, guid: d87b20df18d46ec47b2172d1cb095179, type: 3}
+    validGroundTypes: 0100000004000000
+    requiresAirAbove: 1
+  - layerName: Ice Blocks
+    enabled: 1
+    spawnChance: 0.15
+    minSpacing: 2
+    maxSpacing: 5
+    useHeightRestriction: 0
+    minHeight: 0
+    maxHeight: 0
+    decorationSprites:
+    - {fileID: 21300000, guid: 756d2a354a7d9e24580d2802c8fcb12b, type: 3}
+    - {fileID: 21300000, guid: 0966dd2681e46784da93e620644e14cb, type: 3}
+    - {fileID: 21300000, guid: a6633c5bc3a9803478299ca1173d3c78, type: 3}
+    - {fileID: 21300000, guid: e392515b76c20f24e9a588a28f9a7dac, type: 3}
+    - {fileID: 21300000, guid: 8182ace2b0a56f74ab95114010dfa0f5, type: 3}
+    - {fileID: 21300000, guid: 48f1e5b64acfed5408aff3c738a49b04, type: 3}
+    validGroundTypes: 0100000004000000
+    requiresAirAbove: 1
+  - layerName: Snow Patches
+    enabled: 1
+    spawnChance: 0.25
+    minSpacing: 1
+    maxSpacing: 5
+    useHeightRestriction: 0
+    minHeight: 0
+    maxHeight: 0
+    decorationSprites:
+    - {fileID: 21300000, guid: aebb11d874496724b8a33d7e5b003d64, type: 3}
+    - {fileID: 21300000, guid: 6882c3adefd3d32409bb92f6d37b7a83, type: 3}
+    - {fileID: 21300000, guid: 2f8e9147de9defc4c9bd5486d5258286, type: 3}
+    - {fileID: 21300000, guid: 62c63462ba8d3e3419587978b06e8f6e, type: 3}
+    - {fileID: 21300000, guid: 8b6af3860f5afdd449ddb8766783538a, type: 3}
+    - {fileID: 21300000, guid: fdc6f400e4f454748978e04c9dc41990, type: 3}
+    validGroundTypes: 0100000004000000
+    requiresAirAbove: 1
+  stepDelay: 10
+  debugMode: 1

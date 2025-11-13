@@ -149,15 +149,16 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   terrainGenerator: {fileID: 11400000, guid: cbb40403b15e87d4bb567ca5baad62d8, type: 2}
+  decorationGenerator: {fileID: 11400000, guid: 6e7f333691a39a1449c1b8cbc488a6da, type: 2}
   aquaticTileset: {fileID: 11400000, guid: 257489d651b0bee438247663c97aa8aa, type: 2}
   desertTileset: {fileID: 0}
   rockyTileset: {fileID: 0}
   forestTileset: {fileID: 0}
   lavaTileset: {fileID: 0}
-  planetWidth: 512
-  planetHeight: 50
+  planetWidth: 1000
+  planetHeight: 150
   tileSize: 1
-  chunkSize: 35
+  chunkSize: 200
   chunkManager: {fileID: 0}
 --- !u!4 &354540726
 Transform:
