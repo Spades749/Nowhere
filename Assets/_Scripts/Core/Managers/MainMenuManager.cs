@@ -244,7 +244,7 @@ public class MainMenuManager : MonoBehaviour
 
     #endregion
 
-    #region Optional: Toggle Seed Panel
+    #region Toggle Seed Panel
 
     public void ToggleSeedPanel()
     {
