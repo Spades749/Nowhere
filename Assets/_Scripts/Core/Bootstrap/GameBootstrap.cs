@@ -12,11 +12,14 @@ public class GameBootstrap : MonoBehaviour
     [SerializeField] private int targetFrameRate = 240;
     [SerializeField] private bool vSyncEnabled = true;
 
-    [Header("Prefabs")]
+    [Header("Core Managers (DontDestroyOnLoad)")]
     [SerializeField] private GameObject gameManagerPrefab;
     [SerializeField] private GameObject universeManagerPrefab;
     [SerializeField] private GameObject saveManagerPrefab;
     [SerializeField] private GameObject gameSceneManagerPrefab;
+    [SerializeField] private GameObject cameraManagerPrefab;
+    
+    [Header("UI Managers")]
     [SerializeField] private GameObject optionsCanvasPrefab;
     [SerializeField] private GameObject inGameMenuManagerPrefab;
 
@@ -82,9 +85,20 @@ public class GameBootstrap : MonoBehaviour
             Instantiate(gameSceneManagerPrefab);
             Debug.Log("GameBootstrap: GameSceneManager instantiated");
         }
-        else
+        else if (gameSceneManagerPrefab == null)
         {
             Debug.LogError("GameBootstrap: GameSceneManager prefab not assigned!");
+        }
+
+        // CameraManager
+        if (cameraManagerPrefab != null && CameraManager.Instance == null)
+        {
+            Instantiate(cameraManagerPrefab);
+            Debug.Log("GameBootstrap: CameraManager instantiated");
+        }
+        else if (cameraManagerPrefab == null)
+        {
+            Debug.LogWarning("GameBootstrap: CameraManager prefab not assigned!");
         }
 
         // OptionsCanvas

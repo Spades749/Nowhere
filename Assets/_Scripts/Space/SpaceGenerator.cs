@@ -160,8 +160,8 @@ public class SpaceGenerator : MonoBehaviour
         if (spriteRenderer != null)
         {
             spriteRenderer.sortingLayerName = "Default";
-            spriteRenderer.sortingOrder = 0; // Devant le background (-1000)
-            Debug.Log($"Planet '{planetData.planetName}' sprite configured: Z=0, sortingOrder=0");
+            spriteRenderer.sortingOrder = 0;
+            // Debug.Log($"Planet '{planetData.planetName}' sprite configured: Z=0, sortingOrder=0");
         }
 
         PlanetObject planetComponent = planetObj.GetComponent<PlanetObject>();

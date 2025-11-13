@@ -1,4 +1,5 @@
 using UnityEngine;
+using Cysharp.Threading.Tasks;
 
 public class SpaceBackgroundManager : MonoBehaviour
 {
@@ -32,6 +33,7 @@ public class SpaceBackgroundManager : MonoBehaviour
     private Material runtimeMaterial;
     private Transform playerTransform;
     private Vector2 lastPlayerPosition;
+    private bool isInitialized = false;
 
     private void Awake()
     {
@@ -47,12 +49,13 @@ public class SpaceBackgroundManager : MonoBehaviour
 
     private void Start()
     {
-        CreateBackground();
-        InitializeBackground();
+        InitializeBackgroundAsync().Forget();
     }
 
     private void Update()
     {
+        if (!isInitialized) return;
+
         if (playerTransform != null && runtimeMaterial != null)
         {
             if (enableParallax)
@@ -65,6 +68,64 @@ public class SpaceBackgroundManager : MonoBehaviour
                 SetVariantBasedOnPosition(playerTransform.position);
             }
         }
+    }
+
+    private async UniTaskVoid InitializeBackgroundAsync()
+    {
+        CreateBackground();
+        
+        await WaitForManagers();
+        
+        InitializeBackgroundProperties();
+        
+        await WaitForPlayer();
+
+        isInitialized = true;
+        Debug.Log("SpaceBackgroundManager fully initialized");
+    }
+
+    private async UniTask WaitForManagers()
+    {
+        int maxAttempts = 50; // 5 secondes max
+        int attempts = 0;
+
+        while (attempts < maxAttempts)
+        {
+            if (UniverseManager.Instance != null)
+            {
+                Debug.Log($"UniverseManager found after {attempts} attempts");
+                return;
+            }
+
+            attempts++;
+            await UniTask.Delay(100);
+        }
+
+        Debug.LogWarning("UniverseManager not found after 5 seconds, using default seed");
+    }
+
+    private async UniTask WaitForPlayer()
+    {
+        int maxAttempts = 50; // 5 secondes max
+        int attempts = 0;
+
+        while (attempts < maxAttempts)
+        {
+            var shipController = FindObjectOfType<ShipController>();
+            if (shipController != null)
+            {
+                playerTransform = shipController.transform;
+                lastPlayerPosition = playerTransform.position;
+                Debug.Log($"ShipController found after {attempts} attempts");
+                return;
+            }
+
+            attempts++;
+            await UniTask.Delay(100);
+        }
+
+        Debug.LogWarning("ShipController not found after 5 seconds, parallax will be disabled");
+        enableParallax = false;
     }
 
     private void CreateBackground()
@@ -89,7 +150,7 @@ public class SpaceBackgroundManager : MonoBehaviour
             renderer.sortingLayerName = "Default";
             renderer.sortingOrder = -1000;
 
-            Debug.Log($"Background created at Z=0 with sortingOrder=-1000");
+            Debug.Log("Background quad created at Z=0 with sortingOrder=-1000");
         }
         else
         {
@@ -97,17 +158,26 @@ public class SpaceBackgroundManager : MonoBehaviour
         }
     }
 
-    private void InitializeBackground()
+    private void InitializeBackgroundProperties()
     {
-        if (runtimeMaterial == null) return;
-
+        if (runtimeMaterial == null)
+        {
+            Debug.LogError("Runtime material is null!");
+            return;
+        }
+        
         if (UniverseManager.Instance != null)
         {
             float seed = UniverseManager.Instance.SeedHash;
             runtimeMaterial.SetFloat("_Seed", seed);
             Debug.Log($"Background initialized with seed: {seed}");
         }
-
+        else
+        {
+            runtimeMaterial.SetFloat("_Seed", Random.Range(0f, 10000f));
+            Debug.LogWarning("Using default random seed for background");
+        }
+        
         runtimeMaterial.SetColor("_DeepSpaceColor", deepSpaceColor);
         runtimeMaterial.SetColor("_NebulaColor1", nebulaColor1);
         runtimeMaterial.SetColor("_NebulaColor2", nebulaColor2);
@@ -118,16 +188,13 @@ public class SpaceBackgroundManager : MonoBehaviour
         runtimeMaterial.SetFloat("_NebulaTurbulence", nebulaTurbulence);
         runtimeMaterial.SetFloat("_ParallaxStrength", parallaxStrength);
 
-        var shipController = FindObjectOfType<ShipController>();
-        if (shipController != null)
-        {
-            playerTransform = shipController.transform;
-            lastPlayerPosition = playerTransform.position;
-        }
+        Debug.Log("Background properties initialized");
     }
 
     private void UpdateParallax()
     {
+        if (playerTransform == null) return;
+
         Vector2 currentPosition = playerTransform.position;
         Vector2 deltaPosition = currentPosition - lastPlayerPosition;
 
@@ -197,6 +264,16 @@ public class SpaceBackgroundManager : MonoBehaviour
 
         runtimeMaterial.SetColor("_NebulaColor1", nebula1);
         runtimeMaterial.SetColor("_NebulaColor2", nebula2);
+    }
+    
+    public void SetPlayerTransform(Transform player)
+    {
+        if (player != null)
+        {
+            playerTransform = player;
+            lastPlayerPosition = player.position;
+            Debug.Log("Player transform manually set");
+        }
     }
 
     private void OnDestroy()

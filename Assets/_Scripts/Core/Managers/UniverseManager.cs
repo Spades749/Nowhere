@@ -235,7 +235,7 @@ public class UniverseManager : MonoBehaviour
             planets.Add(planet);
             planetTypeCount[planet.planetType]++;
 
-            Debug.Log($"Generated planet '{planet.planetName}' ({planet.planetType}) at {planet.worldPosition}");
+            // Debug.Log($"Generated planet '{planet.planetName}' ({planet.planetType}) at {planet.worldPosition}");
         }
 
         if (showPlanetTypeDistribution && GetTotalPlanetCount() % 20 == 0)
