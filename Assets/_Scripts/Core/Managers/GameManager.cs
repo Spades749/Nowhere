@@ -27,7 +27,7 @@ public class GameManager : MonoBehaviour
     public PlanetData CurrentPlanet => currentPlanet;
     #endregion
 
-    #region Nearby Planet (NOUVEAU)
+    #region Nearby Planet
     private PlanetData nearbyPlanet;
 
     public void SetNearbyPlanet(PlanetData planet)

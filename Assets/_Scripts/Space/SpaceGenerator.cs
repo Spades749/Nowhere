@@ -156,29 +156,44 @@ public class SpaceGenerator : MonoBehaviour
         float scale = GetPlanetScale(planetData.size);
         planetObj.transform.localScale = Vector3.one * scale;
 
+        // Configure sprite
         var spriteRenderer = planetObj.GetComponent<SpriteRenderer>();
         if (spriteRenderer != null)
         {
-            spriteRenderer.sortingLayerName = "Planet";
+            spriteRenderer.sortingLayerName = "Default";
             spriteRenderer.sortingOrder = 0;
-            // Debug.Log($"Planet '{planetData.planetName}' sprite configured: Z=0, sortingOrder=0");
         }
 
+        // CRITIQUE : Ajouter/configurer PlanetObject
         PlanetObject planetComponent = planetObj.GetComponent<PlanetObject>();
-        if (planetComponent != null)
+        if (planetComponent == null)
         {
-            planetComponent.Data = planetData;
+            planetComponent = planetObj.AddComponent<PlanetObject>();
+        }
+        planetComponent.Data = planetData;
+
+        // CRITIQUE : Ajouter CircleCollider2D si manquant
+        CircleCollider2D collider = planetObj.GetComponent<CircleCollider2D>();
+        if (collider == null)
+        {
+            collider = planetObj.AddComponent<CircleCollider2D>();
+            collider.isTrigger = true;
+            collider.radius = 0.5f;
+            Debug.Log($"[SpaceGenerator] CircleCollider2D added to {planetData.planetName}");
         }
 
+        // CRITIQUE : Configurer le Physics Layer "Planet"
         int planetLayerIndex = LayerMask.NameToLayer("Planet");
         if (planetLayerIndex != -1)
         {
             planetObj.layer = planetLayerIndex;
-            Debug.Log($"[SpaceGenerator] Planet '{planetData.planetName}' set to Physics Layer: Planet");
+            Debug.Log($"[SpaceGenerator] Planet '{planetData.planetName}' set to layer 'Planet' (index {planetLayerIndex})");
         }
         else
         {
-            Debug.LogWarning("[SpaceGenerator] Physics Layer 'Planet' not found! Create it in Project Settings > Tags and Layers");
+            Debug.LogError("[SpaceGenerator] Layer 'Planet' not found! Create it in Project Settings > Tags and Layers");
+            // Fallback sur Default
+            planetObj.layer = 0;
         }
 
         return planetObj;

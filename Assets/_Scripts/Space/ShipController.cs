@@ -20,7 +20,7 @@ public class ShipController : MonoBehaviour
 
     #region Interaction Settings
     [Header("Interaction")]
-    [SerializeField] private float interactionRange = 5f;
+    [SerializeField] private float interactionRange = 30f;
     [SerializeField] private LayerMask planetLayer;
     #endregion
 
@@ -46,6 +46,25 @@ public class ShipController : MonoBehaviour
         if (playerInput == null)
         {
             Debug.LogError("PlayerInput not found on ShipController!");
+        }
+
+        // CRITIQUE : Forcer le LayerMask "Planet" si pas configuré
+        if (planetLayer.value == 0)
+        {
+            int planetLayerIndex = LayerMask.NameToLayer("Planet");
+            if (planetLayerIndex != -1)
+            {
+                planetLayer = 1 << planetLayerIndex;
+                Debug.Log($"[ShipController] Forced planetLayer to 'Planet' (mask: {planetLayer.value})");
+            }
+            else
+            {
+                Debug.LogError("[ShipController] Layer 'Planet' not found! Create it in Project Settings > Tags and Layers");
+            }
+        }
+        else
+        {
+            Debug.Log($"[ShipController] planetLayer already configured: {planetLayer.value}");
         }
     }
 
