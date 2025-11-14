@@ -807,7 +807,10 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   terrainGenerator: {fileID: 11400000, guid: cbb40403b15e87d4bb567ca5baad62d8, type: 2}
-  decorationGenerator: {fileID: 11400000, guid: 4f860332f94455f499f148d4c49a4e3c, type: 2}
+  aquaticDecorationGenerator: {fileID: 11400000, guid: 6e7f333691a39a1449c1b8cbc488a6da, type: 2}
+  desertDecorationGenerator: {fileID: 11400000, guid: 1f147d322129dcf4ca1436ebab303f2a, type: 2}
+  forestDecorationGenerator: {fileID: 11400000, guid: 4f860332f94455f499f148d4c49a4e3c, type: 2}
+  rockyDecorationGenerator: {fileID: 11400000, guid: a4848acc52af6b84c8d6fe9e638f3521, type: 2}
   parallaxSwitcher: {fileID: 1425495395}
   aquaticTileset: {fileID: 11400000, guid: 257489d651b0bee438247663c97aa8aa, type: 2}
   desertTileset: {fileID: 11400000, guid: 647c279165b52be4ea9f6b5a5c290a01, type: 2}

@@ -17,8 +17,13 @@ public class PlanetGenerator : MonoBehaviour
     [Header("Generation Method")]
     [SerializeField] private UnifiedTerrainGenerator terrainGenerator;
     
-    [Header("Decoration Generator")]
-    [SerializeField] private DecorationGenerator decorationGenerator;  
+    [Header("Decoration Generators")]
+    [SerializeField] private DecorationGenerator aquaticDecorationGenerator;
+    [SerializeField] private DecorationGenerator desertDecorationGenerator;
+    [SerializeField] private DecorationGenerator forestDecorationGenerator;
+    [SerializeField] private DecorationGenerator rockyDecorationGenerator;
+
+    private DecorationGenerator currentDecorationGenerator;
     
     [Header("Parallax System")]
     [SerializeField] private SimpleParallaxSwitcher parallaxSwitcher;
@@ -82,7 +87,8 @@ public class PlanetGenerator : MonoBehaviour
         PlanetData testPlanet = new PlanetData
         {
             planetName = "TestWorld",
-            planetType = PlanetType.Desert,
+            //C ICI QUE TU LANCES LA BONNE MAP MATHIS 
+            planetType = PlanetType.Forest,
             planetSeed = UnityEngine.Random.Range(0, int.MaxValue),
             size = PlanetSize.Medium
         };
@@ -144,11 +150,16 @@ public class PlanetGenerator : MonoBehaviour
             await GenerateTerrain();
             OnGenerationProgress?.Invoke(0.7f);
             
-            if (decorationGenerator != null)
+            currentDecorationGenerator = GetDecorationGeneratorForType(currentPlanet.planetType);
+
+            if (currentDecorationGenerator != null)
             {
-                Debug.Log("Generating decorations...");
-                await decorationGenerator.Generate(this, currentPlanet.planetSeed, cts.Token);
-                OnGenerationProgress?.Invoke(0.85f);
+                Debug.Log($"Generating decorations with {currentPlanet.planetType} generator...");
+                await currentDecorationGenerator.Generate(this, currentPlanet.planetSeed, cts.Token);
+            }
+            else
+            {
+                Debug.LogWarning($"No decoration generator for {currentPlanet.planetType}!");
             }
     
             if (chunkManager != null)
@@ -242,6 +253,18 @@ public class PlanetGenerator : MonoBehaviour
             PlanetType.Rocky => rockyTileset,
             PlanetType.Forest => forestTileset,
             _ => forestTileset
+        };
+    }
+    
+    private DecorationGenerator GetDecorationGeneratorForType(PlanetType type)
+    {
+        return type switch
+        {
+            PlanetType.Aquatic => aquaticDecorationGenerator,
+            PlanetType.Desert => desertDecorationGenerator,
+            PlanetType.Rocky => rockyDecorationGenerator,
+            PlanetType.Forest => forestDecorationGenerator,
+            _ => forestDecorationGenerator
         };
     }
 

@@ -27,5 +27,19 @@ MonoBehaviour:
     - {fileID: 21300000, guid: d3e41f99a74965b428e2911786e35790, type: 3}
     validGroundTypes: 0100000004000000
     requiresAirAbove: 1
+  - layerName: Trees
+    enabled: 1
+    spawnChance: 0.08
+    minSpacing: 5
+    maxSpacing: 12
+    useHeightRestriction: 0
+    minHeight: 0
+    maxHeight: 0
+    decorationSprites:
+    - {fileID: 21300000, guid: ffa5f3b6558297244b08bb8b03ceda05, type: 3}
+    - {fileID: 21300000, guid: 15e260459bd1c4244ab1987e9be07694, type: 3}
+    - {fileID: 21300000, guid: 46fdc69b1777f694a91202595d9db736, type: 3}
+    validGroundTypes: 0100000004000000
+    requiresAirAbove: 1
   stepDelay: 10
   debugMode: 1
