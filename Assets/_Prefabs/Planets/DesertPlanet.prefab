@@ -11,7 +11,7 @@ GameObject:
   - component: {fileID: 3081754888967367337}
   - component: {fileID: 2841887434692440020}
   - component: {fileID: 1335918184343973400}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: DesertPlanet
   m_TagString: Untagged
   m_Icon: {fileID: 0}

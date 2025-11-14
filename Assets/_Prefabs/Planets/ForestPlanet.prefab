@@ -11,7 +11,7 @@ GameObject:
   - component: {fileID: 8890090989307060598}
   - component: {fileID: 632370762623982843}
   - component: {fileID: 3766568979977456296}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: ForestPlanet
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -118,7 +118,7 @@ CircleCollider2D:
   m_CallbackLayers:
     serializedVersion: 2
     m_Bits: 4294967295
-  m_IsTrigger: 0
+  m_IsTrigger: 1
   m_UsedByEffector: 0
   m_CompositeOperation: 0
   m_CompositeOrder: 0

@@ -159,7 +159,7 @@ public class SpaceGenerator : MonoBehaviour
         var spriteRenderer = planetObj.GetComponent<SpriteRenderer>();
         if (spriteRenderer != null)
         {
-            spriteRenderer.sortingLayerName = "Default";
+            spriteRenderer.sortingLayerName = "Planet";
             spriteRenderer.sortingOrder = 0;
             // Debug.Log($"Planet '{planetData.planetName}' sprite configured: Z=0, sortingOrder=0");
         }
@@ -168,6 +168,17 @@ public class SpaceGenerator : MonoBehaviour
         if (planetComponent != null)
         {
             planetComponent.Data = planetData;
+        }
+
+        int planetLayerIndex = LayerMask.NameToLayer("Planet");
+        if (planetLayerIndex != -1)
+        {
+            planetObj.layer = planetLayerIndex;
+            Debug.Log($"[SpaceGenerator] Planet '{planetData.planetName}' set to Physics Layer: Planet");
+        }
+        else
+        {
+            Debug.LogWarning("[SpaceGenerator] Physics Layer 'Planet' not found! Create it in Project Settings > Tags and Layers");
         }
 
         return planetObj;

@@ -11,7 +11,7 @@ GameObject:
   - component: {fileID: 2369691028191057908}
   - component: {fileID: 8435106274651363463}
   - component: {fileID: 89151346091716809}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: RockyPlanet
   m_TagString: Untagged
   m_Icon: {fileID: 0}

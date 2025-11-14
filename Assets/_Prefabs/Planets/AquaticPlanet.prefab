@@ -11,7 +11,7 @@ GameObject:
   - component: {fileID: 5580465077876868272}
   - component: {fileID: 958964180099481755}
   - component: {fileID: 634708514234159850}
-  m_Layer: 0
+  m_Layer: 10
   m_Name: AquaticPlanet
   m_TagString: Untagged
   m_Icon: {fileID: 0}

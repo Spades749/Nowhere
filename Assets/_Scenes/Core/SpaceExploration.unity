@@ -818,7 +818,7 @@ PrefabInstance:
     m_Modifications:
     - target: {fileID: 450114130071406770, guid: 8e2853548d2621b4ab2dc672e7d2c754, type: 3}
       propertyPath: interactionRange
-      value: 10
+      value: 50
       objectReference: {fileID: 0}
     - target: {fileID: 450114130071406770, guid: 8e2853548d2621b4ab2dc672e7d2c754, type: 3}
       propertyPath: planetLayer.m_Bits

@@ -82,21 +82,6 @@ public class PlanetGenerator : MonoBehaviour
         }
     }
 
-    private void Start()
-    {
-        PlanetData testPlanet = new PlanetData
-        {
-            planetName = "TestWorld",
-            //C ICI QUE TU LANCES LA BONNE MAP MATHIS 
-            planetType = PlanetType.Rocky,
-            planetSeed = UnityEngine.Random.Range(0, int.MaxValue),
-            size = PlanetSize.Medium
-        };
-
-        GeneratePlanet(testPlanet);
-    }
-
-
     public void GeneratePlanet(PlanetData planetData)
     {
         if (planetData == null)
