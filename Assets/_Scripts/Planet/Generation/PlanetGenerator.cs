@@ -88,7 +88,7 @@ public class PlanetGenerator : MonoBehaviour
         {
             planetName = "TestWorld",
             //C ICI QUE TU LANCES LA BONNE MAP MATHIS 
-            planetType = PlanetType.Forest,
+            planetType = PlanetType.Rocky,
             planetSeed = UnityEngine.Random.Range(0, int.MaxValue),
             size = PlanetSize.Medium
         };

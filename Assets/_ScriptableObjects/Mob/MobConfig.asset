@@ -40,7 +40,7 @@ MonoBehaviour:
     animationSpeed: 0.1
     health: 1
     moveSpeed: 2
-    patrolDistance: 3
+    patrolDistance: 5
   - planetType: 0
     mobName: Slime
     runSprites:

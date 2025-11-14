@@ -108,8 +108,23 @@ public class PlanetMob : MonoBehaviour
     #region Movement Logic
     private void HandleMovement()
     {
-        // VERSION SIMPLIFIEE - Désactiver temporairement les checks wall/edge
-        // pour identifier le problème
+        bool canFlip = Time.time - lastFlipTime >= flipCooldown;
+        
+        // Check for wall ahead (only if can flip)
+        if (canFlip && IsWallAhead())
+        {
+            Flip();
+            Debug.Log($"[{gameObject.name}] Hit wall, flipping!");
+            return;
+        }
+        
+        // Check for edge ahead (only if can flip)
+        if (canFlip && !IsGroundAhead())
+        {
+            Flip();
+            Debug.Log($"[{gameObject.name}] Edge detected, flipping!");
+            return;
+        }
         
         // Apply movement
         float targetVelocityX = moveDirection * moveSpeed;
@@ -117,9 +132,6 @@ public class PlanetMob : MonoBehaviour
         
         // Update sprite direction
         spriteRenderer.flipX = moveDirection < 0;
-        
-        // Debug
-        Debug.DrawRay(transform.position, Vector2.right * moveDirection * 2f, Color.cyan);
     }
     
     private void CheckPatrolBounds()
@@ -136,14 +148,14 @@ public class PlanetMob : MonoBehaviour
             moveDirection = -1;
             spriteRenderer.flipX = true;
             lastFlipTime = Time.time;
-            Debug.Log($"[{gameObject.name}] Flip LEFT at distance: {distanceFromStart:F2}");
+            Debug.Log($"[{gameObject.name}] Patrol limit RIGHT, flipping LEFT");
         }
         else if (distanceFromStart < -patrolDistance)
         {
             moveDirection = 1;
             spriteRenderer.flipX = false;
             lastFlipTime = Time.time;
-            Debug.Log($"[{gameObject.name}] Flip RIGHT at distance: {distanceFromStart:F2}");
+            Debug.Log($"[{gameObject.name}] Patrol limit LEFT, flipping RIGHT");
         }
     }
     
@@ -156,62 +168,50 @@ public class PlanetMob : MonoBehaviour
     
     private bool IsWallAhead()
     {
-        // Check depuis le centre du mob, plus bas pour éviter de se détecter
+        // Check horizontal depuis le centre du mob
         Vector2 rayOrigin = (Vector2)transform.position;
         Vector2 rayDirection = Vector2.right * moveDirection;
         
-        // Utiliser le layer mask correctement
-        RaycastHit2D hit = Physics2D.Raycast(
-            rayOrigin, 
-            rayDirection, 
-            edgeCheckDistance, 
-            groundLayer
-        );
+        // Raycast en ignorant le mob lui-même
+        RaycastHit2D[] hits = Physics2D.RaycastAll(rayOrigin, rayDirection, edgeCheckDistance, groundLayer);
         
-        // Ignorer notre propre collider
-        if (hit.collider != null && hit.collider.gameObject == gameObject)
+        foreach (RaycastHit2D hit in hits)
         {
-            return false;
+            // Ignorer notre propre collider
+            if (hit.collider != null && hit.collider.gameObject != gameObject)
+            {
+                Debug.DrawRay(rayOrigin, rayDirection * edgeCheckDistance, Color.red);
+                return true;
+            }
         }
         
-        // Debug - Rouge si mur détecté, vert sinon
-        Debug.DrawRay(rayOrigin, rayDirection * edgeCheckDistance, hit.collider != null ? Color.red : Color.green);
-        
-        return hit.collider != null;
+        Debug.DrawRay(rayOrigin, rayDirection * edgeCheckDistance, Color.green);
+        return false;
     }
     
     private bool IsGroundAhead()
     {
-        // Check plus loin devant pour détecter les trous
-        Vector2 rayOrigin = (Vector2)transform.position + Vector2.right * moveDirection * (edgeCheckDistance * 1.5f);
+        // Check vertical depuis une position devant le mob
+        Vector2 rayOrigin = (Vector2)transform.position + Vector2.right * moveDirection * edgeCheckDistance;
         Vector2 rayDirection = Vector2.down;
+        float checkDistance = 1.5f; // Distance suffisante pour détecter le sol
         
-        RaycastHit2D hit = Physics2D.Raycast(
-            rayOrigin, 
-            rayDirection, 
-            groundCheckDistance * 5f, 
-            groundLayer
-        );
+        // Raycast en ignorant le mob lui-même
+        RaycastHit2D[] hits = Physics2D.RaycastAll(rayOrigin, rayDirection, checkDistance, groundLayer);
         
-        // Ignorer notre propre collider
-        if (hit.collider != null && hit.collider.gameObject == gameObject)
+        bool foundGround = false;
+        foreach (RaycastHit2D hit in hits)
         {
-            // Si on se détecte, chercher le prochain collider
-            RaycastHit2D[] hits = Physics2D.RaycastAll(rayOrigin, rayDirection, groundCheckDistance * 5f, groundLayer);
-            foreach (var h in hits)
+            // Ignorer notre propre collider
+            if (hit.collider != null && hit.collider.gameObject != gameObject)
             {
-                if (h.collider.gameObject != gameObject)
-                {
-                    hit = h;
-                    break;
-                }
+                foundGround = true;
+                break;
             }
         }
         
-        // Debug - Vert si sol détecté, rouge si vide
-        Debug.DrawRay(rayOrigin, rayDirection * (groundCheckDistance * 5f), hit.collider != null ? Color.green : Color.red);
-        
-        return hit.collider != null;
+        Debug.DrawRay(rayOrigin, rayDirection * checkDistance, foundGround ? Color.green : Color.red);
+        return foundGround;
     }
     #endregion
     
