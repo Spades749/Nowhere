@@ -17,8 +17,16 @@ public class PlanetGenerator : MonoBehaviour
     [Header("Generation Method")]
     [SerializeField] private UnifiedTerrainGenerator terrainGenerator;
     
-    [Header("Decoration Generator")]
-    [SerializeField] private DecorationGenerator decorationGenerator;  
+    [Header("Decoration Generators")]
+    [SerializeField] private DecorationGenerator aquaticDecorationGenerator;
+    [SerializeField] private DecorationGenerator desertDecorationGenerator;
+    [SerializeField] private DecorationGenerator forestDecorationGenerator;
+    [SerializeField] private DecorationGenerator rockyDecorationGenerator;
+
+    private DecorationGenerator currentDecorationGenerator;
+    
+    [Header("Parallax System")]
+    [SerializeField] private SimpleParallaxSwitcher parallaxSwitcher;
     
     [Header("Tileset Configs")]
     [SerializeField] private PlanetTilesetConfig aquaticTileset;
@@ -79,7 +87,8 @@ public class PlanetGenerator : MonoBehaviour
         PlanetData testPlanet = new PlanetData
         {
             planetName = "TestWorld",
-            planetType = PlanetType.Aquatic,
+            //C ICI QUE TU LANCES LA BONNE MAP MATHIS 
+            planetType = PlanetType.Rocky,
             planetSeed = UnityEngine.Random.Range(0, int.MaxValue),
             size = PlanetSize.Medium
         };
@@ -110,75 +119,93 @@ public class PlanetGenerator : MonoBehaviour
     }
 
     private async UniTaskVoid GeneratePlanetAsync()
+{
+    if (isGenerating)
     {
-        if (isGenerating)
-        {
-            Debug.LogWarning("Already generating a planet!");
-            return;
-        }
-    
-        isGenerating = true;
-        isGenerated = false;
-    
-        OnGenerationStarted?.Invoke(currentPlanet);
-    
-        // Crée un CancellationTokenSource pour pouvoir annuler
-        var cts = new System.Threading.CancellationTokenSource();
-    
-        try
-        {
-            await InitializeGrid(planetWidth, planetHeight);
-            OnGenerationProgress?.Invoke(0.2f);
-    
-            currentTileset = GetTilesetForType(currentPlanet.planetType);
-            if (currentTileset != null)
-            {
-                currentTileset.GenerateTiles();
-            }
-    
-            InitializeChunkManager();
-            OnGenerationProgress?.Invoke(0.3f);
-    
-            await GenerateTerrain();
-            OnGenerationProgress?.Invoke(0.7f);
-            
-            // CORRECTION : Passe le token ici
-            if (decorationGenerator != null)
-            {
-                Debug.Log("Generating decorations...");
-                await decorationGenerator.Generate(this, currentPlanet.planetSeed, cts.Token);
-                OnGenerationProgress?.Invoke(0.85f);
-            }
-    
-            if (chunkManager != null)
-            {
-                Debug.Log("Refreshing chunks with autotiling...");
-                chunkManager.RefreshAllChunks();
-            }
-            OnGenerationProgress?.Invoke(0.9f);
-    
-            await FinalizeGeneration();
-            OnGenerationProgress?.Invoke(1.0f);
-    
-            isGenerated = true;
-            OnGenerationCompleted?.Invoke(currentPlanet);
-    
-            Debug.Log($"Planet generation completed: {currentPlanet.planetName}");
-        }
-        catch (System.OperationCanceledException)
-        {
-            Debug.LogWarning("Planet generation was cancelled.");
-        }
-        catch (Exception e)
-        {
-            Debug.LogError($"Error during planet generation: {e.Message}\n{e.StackTrace}");
-        }
-        finally
-        {
-            isGenerating = false;
-            cts?.Dispose();
-        }
+        Debug.LogWarning("Already generating a planet!");
+        return;
     }
+
+    isGenerating = true;
+    isGenerated = false;
+
+    OnGenerationStarted?.Invoke(currentPlanet);
+    
+    var cts = new System.Threading.CancellationTokenSource();
+
+    try
+    {
+        await InitializeGrid(planetWidth, planetHeight);
+        OnGenerationProgress?.Invoke(0.2f);
+
+        currentTileset = GetTilesetForType(currentPlanet.planetType);
+        if (currentTileset != null)
+        {
+            currentTileset.GenerateTiles();
+        }
+
+        InitializeChunkManager();
+        OnGenerationProgress?.Invoke(0.3f);
+
+        await GenerateTerrain();
+        OnGenerationProgress?.Invoke(0.6f);
+        
+        currentDecorationGenerator = GetDecorationGeneratorForType(currentPlanet.planetType);
+
+        if (currentDecorationGenerator != null)
+        {
+            Debug.Log($"Generating decorations with {currentPlanet.planetType} generator...");
+            await currentDecorationGenerator.Generate(this, currentPlanet.planetSeed, cts.Token);
+        }
+        else
+        {
+            Debug.LogWarning($"No decoration generator for {currentPlanet.planetType}!");
+        }
+
+        if (chunkManager != null)
+        {
+            Debug.Log("Refreshing chunks with autotiling...");
+            chunkManager.RefreshAllChunks();
+        }
+        OnGenerationProgress?.Invoke(0.8f);
+        
+        if (MobSpawner.Instance != null)
+        {
+            Debug.Log("Spawning mobs...");
+            await MobSpawner.Instance.SpawnMobsForPlanet(
+                currentPlanet.planetType, 
+                currentPlanet.planetSeed, 
+                cts.Token
+            );
+        }
+        else
+        {
+            Debug.LogWarning("MobSpawner instance not found!");
+        }
+        OnGenerationProgress?.Invoke(0.9f);
+
+        await FinalizeGeneration();
+        OnGenerationProgress?.Invoke(1.0f);
+
+        isGenerated = true;
+        OnGenerationCompleted?.Invoke(currentPlanet);
+
+        Debug.Log($"Planet generation completed: {currentPlanet.planetName}");
+    }
+    catch (System.OperationCanceledException)
+    {
+        Debug.LogWarning("Planet generation was cancelled.");
+    }
+    catch (Exception e)
+    {
+        Debug.LogError($"Error during planet generation: {e.Message}\n{e.StackTrace}");
+    }
+    finally
+    {
+        isGenerating = false;
+        cts?.Dispose();
+    }
+}
 
     private int GetPlanetWidth(PlanetSize size)
     {
@@ -243,6 +270,18 @@ public class PlanetGenerator : MonoBehaviour
             _ => forestTileset
         };
     }
+    
+    private DecorationGenerator GetDecorationGeneratorForType(PlanetType type)
+    {
+        return type switch
+        {
+            PlanetType.Aquatic => aquaticDecorationGenerator,
+            PlanetType.Desert => desertDecorationGenerator,
+            PlanetType.Rocky => rockyDecorationGenerator,
+            PlanetType.Forest => forestDecorationGenerator,
+            _ => forestDecorationGenerator
+        };
+    }
 
     private async UniTask FinalizeGeneration()
     {
@@ -251,6 +290,11 @@ public class PlanetGenerator : MonoBehaviour
         if (currentPlanet != null)
         {
             currentPlanet.hasBeenVisited = true;
+        }
+        
+        if (parallaxSwitcher != null)
+        {
+            parallaxSwitcher.ActivateParallaxForPlanet(currentPlanet.planetType);
         }
     }
 

@@ -124,10 +124,7 @@ public class PlayerController : MonoBehaviour
             return;
         }
 
-        UpdateGroundCheck();
-        HandleJump();
-        UpdateAnimations();
-        HandleFlip();
+
     }
 
     private void FixedUpdate()
@@ -136,7 +133,11 @@ public class PlayerController : MonoBehaviour
         {
             return;
         }
-
+        
+        UpdateGroundCheck();
+        HandleJump();
+        HandleFlip();
+        UpdateAnimations();
         HandleMovement();
     }
 

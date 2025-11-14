@@ -3,7 +3,8 @@
 --- !u!78 &1
 TagManager:
   serializedVersion: 3
-  tags: []
+  tags:
+  - Enemy
   layers:
   - Default
   - TransparentFX
@@ -38,8 +39,20 @@ TagManager:
   - 
   - 
   m_SortingLayers:
+  - name: Parallax
+    uniqueID: 469440605
+    locked: 0
   - name: Default
     uniqueID: 0
+    locked: 0
+  - name: Decoration
+    uniqueID: 69236387
+    locked: 0
+  - name: Player
+    uniqueID: 2816965401
+    locked: 0
+  - name: UI
+    uniqueID: 2673594699
     locked: 0
   m_RenderingLayers:
   - Default

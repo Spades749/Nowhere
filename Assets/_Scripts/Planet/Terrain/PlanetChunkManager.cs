@@ -77,8 +77,8 @@ public class PlanetChunkManager : MonoBehaviour
 
             tilemap = tilemapChild.AddComponent<Tilemap>();
             var renderer = tilemapChild.AddComponent<TilemapRenderer>();
-            renderer.sortingLayerName = "Default";
-            renderer.sortingOrder = 0;
+            renderer.sortingLayerName = "Decoration";
+            renderer.sortingOrder = 10;
 
             // === AJOUT CRITIQUE : TilemapCollider2D ===
             tilemapCollider = tilemapChild.AddComponent<TilemapCollider2D>();
@@ -101,11 +101,19 @@ public class PlanetChunkManager : MonoBehaviour
             // Connecte le TilemapCollider au CompositeCollider
             tilemapCollider.usedByComposite = true;
 
-            // Configure le layer pour les collisions
-            tilemapChild.layer = LayerMask.NameToLayer("Ground");
-            if (tilemapChild.layer == -1)
+            // === CORRECTION : Configure le layer pour les collisions ===
+            int groundLayer = LayerMask.NameToLayer("Ground");
+            if (groundLayer != -1)
             {
-                Debug.LogWarning("Layer 'Ground' not found! Using default layer. Please create a 'Ground' layer in your project.");
+                // Le layer "Ground" existe, on l'utilise
+                tilemapChild.layer = groundLayer;
+                Debug.Log("Tilemap layer set to 'Ground'");
+            }
+            else
+            {
+                // Le layer "Ground" n'existe pas, on utilise "Default"
+                tilemapChild.layer = 0; // Layer "Default"
+                Debug.LogWarning("Layer 'Ground' not found! Using 'Default' layer. For better collision organization, create a 'Ground' layer in Edit > Project Settings > Tags and Layers");
             }
 
             Debug.Log("Tilemap with collisions created successfully!");

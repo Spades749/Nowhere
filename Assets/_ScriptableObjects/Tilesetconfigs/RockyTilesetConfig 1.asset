@@ -1,0 +1,27 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0cb075d0e4a34b0468622ee0f17fdd88, type: 3}
+  m_Name: RockyTilesetConfig 1
+  m_EditorClassIdentifier: 
+  planetType: 2
+  planetTypeName: Rocky
+  solidCenter: {fileID: 1051921781, guid: 17153e87cd1dcdf4c819e91aeab1f522, type: 3}
+  cornerTopLeft: {fileID: 3146539899724351761, guid: 17153e87cd1dcdf4c819e91aeab1f522, type: 3}
+  cornerTopRight: {fileID: 636702991, guid: 17153e87cd1dcdf4c819e91aeab1f522, type: 3}
+  cornerBottomLeft: {fileID: 1368682793, guid: 17153e87cd1dcdf4c819e91aeab1f522, type: 3}
+  cornerBottomRight: {fileID: -571554595, guid: 17153e87cd1dcdf4c819e91aeab1f522, type: 3}
+  wallLeft: {fileID: -966143541, guid: 17153e87cd1dcdf4c819e91aeab1f522, type: 3}
+  wallRight: {fileID: 704723820, guid: 17153e87cd1dcdf4c819e91aeab1f522, type: 3}
+  ceiling: {fileID: 411700328, guid: 17153e87cd1dcdf4c819e91aeab1f522, type: 3}
+  floor: {fileID: -1483992981, guid: 17153e87cd1dcdf4c819e91aeab1f522, type: 3}
+  dirtTiles: []
+  stoneTiles: []

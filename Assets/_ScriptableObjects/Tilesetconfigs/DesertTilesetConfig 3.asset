@@ -1,0 +1,27 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0cb075d0e4a34b0468622ee0f17fdd88, type: 3}
+  m_Name: DesertTilesetConfig 3
+  m_EditorClassIdentifier: 
+  planetType: 1
+  planetTypeName: Desert
+  solidCenter: {fileID: 1665915577, guid: 60e9b680715649f459667704a3248fc1, type: 3}
+  cornerTopLeft: {fileID: 8160212552546418720, guid: 60e9b680715649f459667704a3248fc1, type: 3}
+  cornerTopRight: {fileID: 841046819, guid: 60e9b680715649f459667704a3248fc1, type: 3}
+  cornerBottomLeft: {fileID: 237148414, guid: 60e9b680715649f459667704a3248fc1, type: 3}
+  cornerBottomRight: {fileID: -1925658817, guid: 60e9b680715649f459667704a3248fc1, type: 3}
+  wallLeft: {fileID: 1878669346, guid: 60e9b680715649f459667704a3248fc1, type: 3}
+  wallRight: {fileID: -1188930875, guid: 60e9b680715649f459667704a3248fc1, type: 3}
+  ceiling: {fileID: 1039032909, guid: 60e9b680715649f459667704a3248fc1, type: 3}
+  floor: {fileID: -1977012593, guid: 60e9b680715649f459667704a3248fc1, type: 3}
+  dirtTiles: []
+  stoneTiles: []
