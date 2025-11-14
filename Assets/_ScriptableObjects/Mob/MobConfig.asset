@@ -1,0 +1,139 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: dee9e876110c0164fab5e80be3505605, type: 3}
+  m_Name: MobConfig
+  m_EditorClassIdentifier: 
+  mobConfigs:
+  - planetType: 3
+    mobName: Boar
+    runSprites:
+    - {fileID: 21300000, guid: 5c578a9a35028044f9817c820a5f23c1, type: 3}
+    - {fileID: 21300000, guid: ab09b8eba46de9742a274634b7f152e6, type: 3}
+    - {fileID: 21300000, guid: 026caf56bbb9fd44a999f8395cfe9847, type: 3}
+    - {fileID: 21300000, guid: 444715e1447288140946808377becdab, type: 3}
+    - {fileID: 21300000, guid: 192d6bb2458f2cc41a52c5eecd08304c, type: 3}
+    - {fileID: 21300000, guid: 29fd193e8669ba04a9ce11294370f631, type: 3}
+    - {fileID: 21300000, guid: 6996fdf4df745084caff58d1a354d49c, type: 3}
+    - {fileID: 21300000, guid: 3ac5f54c20241974a8b4efc846a0033d, type: 3}
+    - {fileID: 21300000, guid: 72ab9aff60f3ba74991c5a736cdf2036, type: 3}
+    - {fileID: 21300000, guid: 79342819c96c78e47a573afe535e16be, type: 3}
+    - {fileID: 21300000, guid: f833b9c8dae8c654e860940ad05ba4e2, type: 3}
+    - {fileID: 21300000, guid: ee868a27e4beac945936b4a8b0ce16fb, type: 3}
+    dieSprites:
+    - {fileID: 21300000, guid: 5a01e026fe71c04408cb7b0607dcba0c, type: 3}
+    - {fileID: 21300000, guid: 3ed421a58a9adc54484e3fc0adc2b108, type: 3}
+    - {fileID: 21300000, guid: 18516399350b1964d838511158962bf5, type: 3}
+    - {fileID: 21300000, guid: 3174dbfc6d4602849a60e627d8530982, type: 3}
+    - {fileID: 21300000, guid: 9e2b6951fe89b3741aa8e715e20a3604, type: 3}
+    - {fileID: 21300000, guid: 1f6e9bf210faf724998d7528dac839f4, type: 3}
+    - {fileID: 21300000, guid: 679effda15f71ca4eac9edfa58184352, type: 3}
+    - {fileID: 21300000, guid: 4375ec2ca68f20041a8329617efc9317, type: 3}
+    animationSpeed: 0.1
+    health: 1
+    moveSpeed: 2
+    patrolDistance: 3
+  - planetType: 0
+    mobName: Slime
+    runSprites:
+    - {fileID: 21300000, guid: d33836b56cbddd246bdb01c815ee390f, type: 3}
+    - {fileID: 21300000, guid: 62b7bea2838673443bbe77a67b9a6798, type: 3}
+    - {fileID: 21300000, guid: 4cff225b13898fc4b8fe266af541c085, type: 3}
+    - {fileID: 21300000, guid: 68a319d7cbc71aa40b342b6605e72214, type: 3}
+    - {fileID: 21300000, guid: 5149aae53a98ac8459116af615048889, type: 3}
+    - {fileID: 21300000, guid: dcc93780ca9544b499a9cbf4a9177873, type: 3}
+    - {fileID: 21300000, guid: 00d2a145e0d4256468276c3c03b96879, type: 3}
+    - {fileID: 21300000, guid: d04e63e2e1b2a604288d408634ad1a0a, type: 3}
+    - {fileID: 21300000, guid: 279f0868da28da540a5e5ffcd11165bb, type: 3}
+    - {fileID: 21300000, guid: 0a0f69a261f63d8449ef2400c2c430ef, type: 3}
+    - {fileID: 21300000, guid: bd914529b407fc04489646067d8fe7b8, type: 3}
+    - {fileID: 21300000, guid: e6dfb9af4e8545643b9bb6719f5ed0a8, type: 3}
+    dieSprites:
+    - {fileID: 21300000, guid: 02395ff1b06d231458b8e5f6c9cf5b12, type: 3}
+    - {fileID: 21300000, guid: ccc468d2cf9a149468d2b157a9f8c33e, type: 3}
+    - {fileID: 21300000, guid: 81dbecb85d023d24393d210b36cd2690, type: 3}
+    - {fileID: 21300000, guid: 979e277f5cbda5d46a5f677aaad27fdb, type: 3}
+    - {fileID: 21300000, guid: a6f62f2b3e5e57c48a543c6a54937453, type: 3}
+    - {fileID: 21300000, guid: 157d6fd127bb1e5429a3ec52b5b246f7, type: 3}
+    - {fileID: 21300000, guid: 166b4ebd34231dd45b8a6a2f73b03555, type: 3}
+    - {fileID: 21300000, guid: 6ffd8a64c0123ed4793e33d8b667159d, type: 3}
+    - {fileID: 21300000, guid: b10c163d373c6da42874f9dae717fb32, type: 3}
+    - {fileID: 21300000, guid: 6fad9ccaa53805b4594b5dfbc787ac86, type: 3}
+    - {fileID: 21300000, guid: 3a33123fff0b5eb4db8dc7af316f4886, type: 3}
+    - {fileID: 21300000, guid: 2d89967cf13c34a4eb0a65f6e8756ab6, type: 3}
+    - {fileID: 21300000, guid: 02f9d102d3947384ea066cb53cb58d30, type: 3}
+    animationSpeed: 0.1
+    health: 1
+    moveSpeed: 1.5
+    patrolDistance: 4
+  - planetType: 1
+    mobName: Spider
+    runSprites:
+    - {fileID: 21300000, guid: 34983a20e58f2de42acfc5c7e9214dbf, type: 3}
+    - {fileID: 21300000, guid: 82489cfb2be3ddf4c91b9e45f911698f, type: 3}
+    - {fileID: 21300000, guid: bed5a708aad10804bbe00746ae359425, type: 3}
+    - {fileID: 21300000, guid: 6616a0d7a684be6459e52ece053c2ce0, type: 3}
+    - {fileID: 21300000, guid: 646afe10edc1baa44974a7a5079054a7, type: 3}
+    - {fileID: 21300000, guid: ad42ea2b0984fe449b430b6ceca3c79c, type: 3}
+    - {fileID: 21300000, guid: 932c553bb141df045b0a46522421541c, type: 3}
+    - {fileID: 21300000, guid: 7c9784f3d6b25bf4ab620cd295c94184, type: 3}
+    - {fileID: 21300000, guid: ac5e47d5c363b3a4fbd7ecfad5eb0dc9, type: 3}
+    - {fileID: 21300000, guid: 9c8e43d0004b6784aa36e6e019a8327b, type: 3}
+    - {fileID: 21300000, guid: b23e8199ee38e114f8db0f795d087dc4, type: 3}
+    dieSprites:
+    - {fileID: 21300000, guid: 6232b1c0e0255ca4b98590f05b0da7b7, type: 3}
+    - {fileID: 21300000, guid: 1f88d42299790594cba8317ddead644e, type: 3}
+    - {fileID: 21300000, guid: 2e9f1f8210336da48bb47d78e22257b9, type: 3}
+    - {fileID: 21300000, guid: dac691b95abd14a4c9e423c43c43a0ae, type: 3}
+    - {fileID: 21300000, guid: 6c2bb8d31ed33ad45b4683e452aabe70, type: 3}
+    - {fileID: 21300000, guid: bded415688fe2f5439978cd738f5395f, type: 3}
+    - {fileID: 21300000, guid: d4624300cbd2bbf4b94c2c837689d21b, type: 3}
+    - {fileID: 21300000, guid: f64d14e8ef575484d8c0dbe19d9b1762, type: 3}
+    - {fileID: 21300000, guid: a5014f1dfc4003e4bac02e9f9d3b657c, type: 3}
+    - {fileID: 21300000, guid: c8f8b610c569edf4a80c87312812c470, type: 3}
+    - {fileID: 21300000, guid: 0225a3012eb2b7d468d59103a60bbc91, type: 3}
+    animationSpeed: 0.08
+    health: 1
+    moveSpeed: 2.5
+    patrolDistance: 6
+  - planetType: 2
+    mobName: Gobelin
+    runSprites:
+    - {fileID: 21300000, guid: 7cba5793425d8a145bb243b2c1811896, type: 3}
+    - {fileID: 21300000, guid: ce966a5b803a13d4cb2e482dc64d1b42, type: 3}
+    - {fileID: 21300000, guid: 34a661fca4f762e4c9c9cd15e5e8a902, type: 3}
+    - {fileID: 21300000, guid: ca4c4586db7741546a0bf12ac148a8ec, type: 3}
+    - {fileID: 21300000, guid: 9a52954eeabc70d4e97f135f973439da, type: 3}
+    - {fileID: 21300000, guid: 8feb66fdbabdaa4479312d69971c64c2, type: 3}
+    - {fileID: 21300000, guid: 7d8c802bb8c6363468f24d7744d2b053, type: 3}
+    - {fileID: 21300000, guid: a3e78f4ca5c77a44d9baab46f07d93f8, type: 3}
+    - {fileID: 21300000, guid: 278eb6daebb86f448b1c55b3e8b0a6a8, type: 3}
+    - {fileID: 21300000, guid: 6cf733c35266c154a9cad79da2c4d28e, type: 3}
+    dieSprites:
+    - {fileID: 21300000, guid: d1fa079cd3fef2d4b8769f2d23234552, type: 3}
+    - {fileID: 21300000, guid: 0b557cca6970d19498c8014853f8afa5, type: 3}
+    - {fileID: 21300000, guid: 80362f50de677e34a9e419db84750290, type: 3}
+    - {fileID: 21300000, guid: 35e8930d7a4f1fe4f81dd759d3f8552a, type: 3}
+    - {fileID: 21300000, guid: 758e225243cb42c41b564eb11ae42908, type: 3}
+    - {fileID: 21300000, guid: 805cb9dfd352af7428f9a3f356c58a72, type: 3}
+    - {fileID: 21300000, guid: f22d6d5316b3284409338fe9fd847901, type: 3}
+    - {fileID: 21300000, guid: 148728c21709f88478e9ef250f82e375, type: 3}
+    animationSpeed: 0.08
+    health: 1
+    moveSpeed: 2
+    patrolDistance: 5
+  minMobsPerPlanet: 15
+  maxMobsPerPlanet: 25
+  minSpawnHeight: 0.3
+  maxSpawnHeight: 0.8
+  spawnAttempts: 100
+  knockbackForce: 5
+  bounceForce: 10
