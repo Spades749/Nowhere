@@ -39,15 +39,6 @@ public class CombatSystem : MonoBehaviour
         enemy.TakeDamage(damage);
         OnEnemyDamaged?.Invoke(enemy, damage);
 
-        if (enemy.IsDead)
-        {
-            OnEnemyKilled?.Invoke(enemy);
-
-            if (QuestManager.Instance != null)
-            {
-                QuestManager.Instance.OnEnemyKilled(enemy.EnemyType);
-            }
-        }
     }
 
     public void DealDamageToPlayer(int damage)

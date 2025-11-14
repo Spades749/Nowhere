@@ -49,13 +49,6 @@ public class HUDController : MonoBehaviour
                 planetNameText.text = "Space";
             }
         }
-
-        if (inventoryCountText != null && InventorySystem.Instance != null)
-        {
-            int current = InventorySystem.Instance.GetTotalItemCount();
-            int max = InventorySystem.Instance.MaxSlots;
-            inventoryCountText.text = $"Inventory: {current}/{max}";
-        }
     }
 
     private Transform GetPlayerTransform()

@@ -243,14 +243,6 @@ public class PlanetMob : MonoBehaviour
         rb.bodyType = RigidbodyType2D.Kinematic;
         boxCollider.enabled = false;
         
-        // Notify quest system via Enemy component
-        Enemy enemyComponent = GetComponent<Enemy>();
-        if (enemyComponent != null && QuestManager.Instance != null)
-        {
-            QuestManager.Instance.OnEnemyKilled(enemyComponent.EnemyType);
-        }
-        
-        Debug.Log($"{mobData.mobName} killed!");
     }
     
     private void ApplyKnockback(Vector2 direction)
