@@ -30,11 +30,15 @@ public class SpaceBackgroundManager : MonoBehaviour
     [Header("Variant Animation")]
     [SerializeField] private bool enableVariantAnimation = false;
 
+    [Header("Visibility Management")]
+    [SerializeField] private bool hideInPlanetMode = true;
+
     private GameObject backgroundQuad;
     private Material runtimeMaterial;
     private Transform playerTransform;
     private Vector2 lastPlayerPosition;
     private bool isInitialized = false;
+    private bool isBackgroundVisible = true;
 
     private void Awake()
     {
@@ -42,6 +46,8 @@ public class SpaceBackgroundManager : MonoBehaviour
         {
             Instance = this;
             DontDestroyOnLoad(gameObject);
+            
+            SubscribeToGameEvents();
         }
         else
         {
@@ -56,7 +62,7 @@ public class SpaceBackgroundManager : MonoBehaviour
 
     private void Update()
     {
-        if (!isInitialized) return;
+        if (!isInitialized || !isBackgroundVisible) return;
 
         if (playerTransform != null && runtimeMaterial != null)
         {
@@ -68,6 +74,114 @@ public class SpaceBackgroundManager : MonoBehaviour
             if (enableVariantAnimation)
             {
                 SetVariantBasedOnPosition(playerTransform.position);
+            }
+        }
+    }
+
+    private void SubscribeToGameEvents()
+    {
+        WaitForGameManagerAndSubscribe().Forget();
+    }
+
+    private async UniTaskVoid WaitForGameManagerAndSubscribe()
+    {
+        int maxAttempts = 50;
+        int attempts = 0;
+
+        while (attempts < maxAttempts)
+        {
+            if (GameManager.Instance != null)
+            {
+                GameManager.Instance.OnGameStateChanged += OnGameStateChanged;
+                Debug.Log("[SpaceBackgroundManager] Subscribed to GameManager events");
+                
+                OnGameStateChanged(GameManager.Instance.CurrentState);
+                return;
+            }
+
+            attempts++;
+            await UniTask.Delay(100);
+        }
+
+        Debug.LogWarning("[SpaceBackgroundManager] GameManager not found after 5 seconds");
+    }
+
+    private void OnGameStateChanged(GameManager.GameState newState)
+    {
+        if (!hideInPlanetMode)
+            return;
+
+        Debug.Log($"[SpaceBackgroundManager] Game state changed to: {newState}");
+
+        switch (newState)
+        {
+            case GameManager.GameState.SpaceExploration:
+                ShowBackground();
+                FindAndSetPlayer();
+                break;
+
+            case GameManager.GameState.PlanetExploration:
+                HideBackground();
+                break;
+
+            case GameManager.GameState.Loading:
+                break;
+
+            default:
+                HideBackground();
+                break;
+        }
+    }
+
+    public void ShowBackground()
+    {
+        if (backgroundQuad == null)
+        {
+            Debug.LogWarning("[SpaceBackgroundManager] Background quad was null, recreating...");
+            CreateBackground();
+            
+            if (isInitialized)
+            {
+                InitializeBackgroundProperties();
+            }
+        }
+
+        if (backgroundQuad != null && !isBackgroundVisible)
+        {
+            backgroundQuad.SetActive(true);
+            isBackgroundVisible = true;
+            Debug.Log("[SpaceBackgroundManager] Background shown");
+        }
+        else if (backgroundQuad != null && isBackgroundVisible)
+        {
+            Debug.Log("[SpaceBackgroundManager] Background already visible");
+        }
+    }
+
+    public void HideBackground()
+    {
+        if (backgroundQuad != null && isBackgroundVisible)
+        {
+            backgroundQuad.SetActive(false);
+            isBackgroundVisible = false;
+            Debug.Log("[SpaceBackgroundManager] Background hidden");
+        }
+        else if (isBackgroundVisible)
+        {
+            Debug.Log("[SpaceBackgroundManager] Background already hidden");
+        }
+    }
+
+    private void FindAndSetPlayer()
+    {
+        if (playerTransform == null)
+        {
+            var shipController = FindObjectOfType<ShipController>();
+            if (shipController != null)
+            {
+                playerTransform = shipController.transform;
+                lastPlayerPosition = playerTransform.position;
+                Debug.Log("[SpaceBackgroundManager] Player found and set");
             }
         }
     }
@@ -132,6 +246,12 @@ public class SpaceBackgroundManager : MonoBehaviour
 
     private void CreateBackground()
     {
+        if (backgroundQuad != null)
+        {
+            Destroy(backgroundQuad);
+            backgroundQuad = null;
+        }
+
         backgroundQuad = GameObject.CreatePrimitive(PrimitiveType.Quad);
         backgroundQuad.name = "SpaceBackground";
         backgroundQuad.transform.SetParent(transform);
@@ -207,7 +327,7 @@ public class SpaceBackgroundManager : MonoBehaviour
 
         Vector2 parallaxOffset = -deltaPosition * parallaxStrength * 0.01f;
 
-        if (runtimeMaterial.HasProperty("_ParallaxOffset"))
+        if (runtimeMaterial != null && runtimeMaterial.HasProperty("_ParallaxOffset"))
         {
             Vector2 currentOffset = runtimeMaterial.GetVector("_ParallaxOffset");
             currentOffset += parallaxOffset;
@@ -216,11 +336,14 @@ public class SpaceBackgroundManager : MonoBehaviour
 
         lastPlayerPosition = currentPosition;
 
-        backgroundQuad.transform.position = new Vector3(
-            currentPosition.x,
-            currentPosition.y,
-            backgroundZ
-        );
+        if (backgroundQuad != null)
+        {
+            backgroundQuad.transform.position = new Vector3(
+                currentPosition.x,
+                currentPosition.y,
+                backgroundZ
+            );
+        }
     }
 
     public void SetStarDensity(float density)
@@ -285,9 +408,45 @@ public class SpaceBackgroundManager : MonoBehaviour
 
     private void OnDestroy()
     {
+        if (GameManager.Instance != null)
+        {
+            GameManager.Instance.OnGameStateChanged -= OnGameStateChanged;
+        }
+
         if (runtimeMaterial != null)
         {
             Destroy(runtimeMaterial);
         }
+
+        if (backgroundQuad != null)
+        {
+            Destroy(backgroundQuad);
+        }
+
+        if (Instance == this)
+        {
+            Instance = null;
+        }
+    }
+    
+    [ContextMenu("Refresh Visibility State")]
+    public void RefreshVisibilityState()
+    {
+        if (GameManager.Instance != null)
+        {
+            OnGameStateChanged(GameManager.Instance.CurrentState);
+        }
+    }
+    
+    [ContextMenu("Recreate Background")]
+    public void RecreateBackground()
+    {
+        Debug.Log("[SpaceBackgroundManager] Forcing background recreation...");
+        CreateBackground();
+        if (isInitialized)
+        {
+            InitializeBackgroundProperties();
+        }
+        ShowBackground();
     }
 }

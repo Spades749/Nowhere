@@ -9,7 +9,6 @@ public class MainMenuManager : MonoBehaviour
     [SerializeField] private Button newGameButton;
     [SerializeField] private Button continueButton;
     [SerializeField] private Button newSeedButton;
-    [SerializeField] private Button optionsButton;
     [SerializeField] private Button quitButton;
 
     [Header("Seed Display")]
@@ -19,6 +18,8 @@ public class MainMenuManager : MonoBehaviour
     [Header("Custom Seed Input")]
     [SerializeField] private TMP_InputField customSeedInput;
     [SerializeField] private Button generateWithCustomSeedButton;
+    
+    private GameObject currentOptionsInstance;
 
     private void Start()
     {
@@ -42,11 +43,6 @@ public class MainMenuManager : MonoBehaviour
         if (newSeedButton != null)
         {
             newSeedButton.onClick.AddListener(OnNewSeedClicked);
-        }
-
-        if (optionsButton != null)
-        {
-            optionsButton.onClick.AddListener(OnOptionsClicked);
         }
 
         if (quitButton != null)
@@ -79,17 +75,7 @@ public class MainMenuManager : MonoBehaviour
         Debug.Log("New Seed clicked");
         GenerateNewSeedAndStart().Forget();
     }
-
-    private void OnOptionsClicked()
-    {
-        Debug.Log("Options clicked");
-
-        if (GameSceneManager.Instance != null)
-        {
-            GameSceneManager.Instance.LoadOptions().Forget();
-        }
-    }
-
+    
     private void OnQuitClicked()
     {
         Debug.Log("Quit clicked");
@@ -268,6 +254,18 @@ public class MainMenuManager : MonoBehaviour
         if (seedPanel != null)
         {
             seedPanel.SetActive(false);
+        }
+    }
+
+    #endregion
+
+    #region Cleanup
+
+    private void OnDestroy()
+    {
+        if (currentOptionsInstance != null)
+        {
+            Destroy(currentOptionsInstance);
         }
     }
 
