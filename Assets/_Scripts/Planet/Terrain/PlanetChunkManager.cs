@@ -77,8 +77,8 @@ public class PlanetChunkManager : MonoBehaviour
 
             tilemap = tilemapChild.AddComponent<Tilemap>();
             var renderer = tilemapChild.AddComponent<TilemapRenderer>();
-            renderer.sortingLayerName = "Default";
-            renderer.sortingOrder = 0;
+            renderer.sortingLayerName = "Decoration";
+            renderer.sortingOrder = 10;
 
             // === AJOUT CRITIQUE : TilemapCollider2D ===
             tilemapCollider = tilemapChild.AddComponent<TilemapCollider2D>();

@@ -167,8 +167,8 @@ public class DecorationGenerator : ScriptableObject
 
         SpriteRenderer renderer = decorationObj.AddComponent<SpriteRenderer>();
         renderer.sprite = sprite;
-        renderer.sortingLayerName = "Default";
-        renderer.sortingOrder = -60;
+        renderer.sortingLayerName = "Decoration";
+        renderer.sortingOrder = 0;
        
         if (debugMode)
         {
