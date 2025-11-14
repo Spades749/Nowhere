@@ -8,6 +8,7 @@ public class SpaceBackgroundManager : MonoBehaviour
     [Header("Background Settings")]
     [SerializeField] private Material backgroundMaterial;
     [SerializeField] private Vector2 backgroundSize = new Vector2(100f, 100f);
+    [SerializeField] private float backgroundZ = 5f;
 
     [Header("Parallax")]
     [SerializeField] private float parallaxStrength = 0.3f;
@@ -40,6 +41,7 @@ public class SpaceBackgroundManager : MonoBehaviour
         if (Instance == null)
         {
             Instance = this;
+            DontDestroyOnLoad(gameObject);
         }
         else
         {
@@ -73,27 +75,27 @@ public class SpaceBackgroundManager : MonoBehaviour
     private async UniTaskVoid InitializeBackgroundAsync()
     {
         CreateBackground();
-        
+
         await WaitForManagers();
-        
+
         InitializeBackgroundProperties();
-        
+
         await WaitForPlayer();
 
         isInitialized = true;
-        Debug.Log("SpaceBackgroundManager fully initialized");
+        Debug.Log("[SpaceBackgroundManager] Fully initialized");
     }
 
     private async UniTask WaitForManagers()
     {
-        int maxAttempts = 50; // 5 secondes max
+        int maxAttempts = 50;
         int attempts = 0;
 
         while (attempts < maxAttempts)
         {
             if (UniverseManager.Instance != null)
             {
-                Debug.Log($"UniverseManager found after {attempts} attempts");
+                Debug.Log($"[SpaceBackgroundManager] UniverseManager found after {attempts} attempts");
                 return;
             }
 
@@ -101,12 +103,12 @@ public class SpaceBackgroundManager : MonoBehaviour
             await UniTask.Delay(100);
         }
 
-        Debug.LogWarning("UniverseManager not found after 5 seconds, using default seed");
+        Debug.LogWarning("[SpaceBackgroundManager] UniverseManager not found after 5 seconds, using default seed");
     }
 
     private async UniTask WaitForPlayer()
     {
-        int maxAttempts = 50; // 5 secondes max
+        int maxAttempts = 50;
         int attempts = 0;
 
         while (attempts < maxAttempts)
@@ -116,7 +118,7 @@ public class SpaceBackgroundManager : MonoBehaviour
             {
                 playerTransform = shipController.transform;
                 lastPlayerPosition = playerTransform.position;
-                Debug.Log($"ShipController found after {attempts} attempts");
+                Debug.Log($"[SpaceBackgroundManager] ShipController found after {attempts} attempts");
                 return;
             }
 
@@ -124,7 +126,7 @@ public class SpaceBackgroundManager : MonoBehaviour
             await UniTask.Delay(100);
         }
 
-        Debug.LogWarning("ShipController not found after 5 seconds, parallax will be disabled");
+        Debug.LogWarning("[SpaceBackgroundManager] ShipController not found after 5 seconds, parallax will be disabled");
         enableParallax = false;
     }
 
@@ -134,11 +136,17 @@ public class SpaceBackgroundManager : MonoBehaviour
         backgroundQuad.name = "SpaceBackground";
         backgroundQuad.transform.SetParent(transform);
 
-        backgroundQuad.transform.localPosition = Vector3.zero;
+        backgroundQuad.transform.localPosition = new Vector3(0f, 0f, backgroundZ);
         backgroundQuad.transform.localScale = new Vector3(backgroundSize.x, backgroundSize.y, 1f);
         backgroundQuad.transform.rotation = Quaternion.identity;
 
         Destroy(backgroundQuad.GetComponent<Collider>());
+
+        backgroundQuad.layer = LayerMask.NameToLayer("Default");
+        if (backgroundQuad.layer == -1)
+        {
+            backgroundQuad.layer = 0;
+        }
 
         if (backgroundMaterial != null)
         {
@@ -147,14 +155,13 @@ public class SpaceBackgroundManager : MonoBehaviour
             var renderer = backgroundQuad.GetComponent<MeshRenderer>();
             renderer.material = runtimeMaterial;
 
-            renderer.sortingLayerName = "Default";
-            renderer.sortingOrder = -1000;
-
-            Debug.Log("Background quad created at Z=0 with sortingOrder=-1000");
+            Debug.Log($"[SpaceBackgroundManager] Background quad created at Z={backgroundZ}");
+            Debug.Log($"[SpaceBackgroundManager] Shader: {runtimeMaterial.shader.name}");
+            Debug.Log($"[SpaceBackgroundManager] RenderQueue: {runtimeMaterial.renderQueue}");
         }
         else
         {
-            Debug.LogError("SpaceBackgroundManager: No background material assigned!");
+            Debug.LogError("[SpaceBackgroundManager] No background material assigned!");
         }
     }
 
@@ -162,22 +169,22 @@ public class SpaceBackgroundManager : MonoBehaviour
     {
         if (runtimeMaterial == null)
         {
-            Debug.LogError("Runtime material is null!");
+            Debug.LogError("[SpaceBackgroundManager] Runtime material is null!");
             return;
         }
-        
+
         if (UniverseManager.Instance != null)
         {
             float seed = UniverseManager.Instance.SeedHash;
             runtimeMaterial.SetFloat("_Seed", seed);
-            Debug.Log($"Background initialized with seed: {seed}");
+            Debug.Log($"[SpaceBackgroundManager] Background initialized with seed: {seed}");
         }
         else
         {
             runtimeMaterial.SetFloat("_Seed", Random.Range(0f, 10000f));
-            Debug.LogWarning("Using default random seed for background");
+            Debug.LogWarning("[SpaceBackgroundManager] Using default random seed for background");
         }
-        
+
         runtimeMaterial.SetColor("_DeepSpaceColor", deepSpaceColor);
         runtimeMaterial.SetColor("_NebulaColor1", nebulaColor1);
         runtimeMaterial.SetColor("_NebulaColor2", nebulaColor2);
@@ -188,7 +195,7 @@ public class SpaceBackgroundManager : MonoBehaviour
         runtimeMaterial.SetFloat("_NebulaTurbulence", nebulaTurbulence);
         runtimeMaterial.SetFloat("_ParallaxStrength", parallaxStrength);
 
-        Debug.Log("Background properties initialized");
+        Debug.Log("[SpaceBackgroundManager] Background properties initialized");
     }
 
     private void UpdateParallax()
@@ -212,7 +219,7 @@ public class SpaceBackgroundManager : MonoBehaviour
         backgroundQuad.transform.position = new Vector3(
             currentPosition.x,
             currentPosition.y,
-            0f
+            backgroundZ
         );
     }
 
@@ -265,14 +272,14 @@ public class SpaceBackgroundManager : MonoBehaviour
         runtimeMaterial.SetColor("_NebulaColor1", nebula1);
         runtimeMaterial.SetColor("_NebulaColor2", nebula2);
     }
-    
+
     public void SetPlayerTransform(Transform player)
     {
         if (player != null)
         {
             playerTransform = player;
             lastPlayerPosition = player.position;
-            Debug.Log("Player transform manually set");
+            Debug.Log("[SpaceBackgroundManager] Player transform manually set");
         }
     }
 

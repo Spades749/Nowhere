@@ -285,6 +285,7 @@ MonoBehaviour:
   saveManagerPrefab: {fileID: 4052710503574015271, guid: 801b78329cf4914449a6c201b3fd804c, type: 3}
   gameSceneManagerPrefab: {fileID: 4413323614160865670, guid: 88acc94693fe6fc4da90575776754d62, type: 3}
   cameraManagerPrefab: {fileID: 8925854868245636314, guid: 568e2de3be31f494c87611ab0311a7e7, type: 3}
+  spaceBackgroundManagerPrefab: {fileID: 4446849805908572200, guid: 89745323f5f99c14aae6e064a0d77b4c, type: 3}
   optionsCanvasPrefab: {fileID: 3094317867916873938, guid: 609245ffe1a86504ba99fe74d5cfc9c3, type: 3}
   inGameMenuManagerPrefab: {fileID: 8446663544301330907, guid: 7dbe60c1e31ceb342bbdaf3ffec72560, type: 3}
 --- !u!4 &987839531

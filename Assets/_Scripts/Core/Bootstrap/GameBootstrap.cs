@@ -18,7 +18,8 @@ public class GameBootstrap : MonoBehaviour
     [SerializeField] private GameObject saveManagerPrefab;
     [SerializeField] private GameObject gameSceneManagerPrefab;
     [SerializeField] private GameObject cameraManagerPrefab;
-    
+    [SerializeField] private GameObject spaceBackgroundManagerPrefab;
+
     [Header("UI Managers")]
     [SerializeField] private GameObject optionsCanvasPrefab;
     [SerializeField] private GameObject inGameMenuManagerPrefab;
@@ -99,6 +100,17 @@ public class GameBootstrap : MonoBehaviour
         else if (cameraManagerPrefab == null)
         {
             Debug.LogWarning("GameBootstrap: CameraManager prefab not assigned!");
+        }
+
+        // SpaceBackgroundManager
+        if (spaceBackgroundManagerPrefab != null && SpaceBackgroundManager.Instance == null)
+        {
+            Instantiate(spaceBackgroundManagerPrefab);
+            Debug.Log("GameBootstrap: SpaceBackgroundManager instantiated");
+        }
+        else if (spaceBackgroundManagerPrefab == null)
+        {
+            Debug.LogWarning("GameBootstrap: SpaceBackgroundManager prefab not assigned!");
         }
 
         // OptionsCanvas

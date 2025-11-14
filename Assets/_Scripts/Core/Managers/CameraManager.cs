@@ -1,3 +1,4 @@
+using System.Threading.Tasks;
 using Unity.Cinemachine;
 using UnityEngine;
 using Cysharp.Threading.Tasks;
@@ -48,7 +49,7 @@ public class CameraManager : MonoBehaviour
             Destroy(gameObject);
             return;
         }
-        
+
         if (GameManager.Instance != null)
         {
             GameManager.Instance.OnGameStateChanged += OnGameStateChanged;
@@ -92,9 +93,9 @@ public class CameraManager : MonoBehaviour
     private async UniTaskVoid InitializeForSpaceExploration()
     {
         Debug.Log("[CameraManager] Initializing for Space Exploration...");
-        
+
         await WaitForMainCamera();
-        
+
         if (spaceCamera == null)
         {
             spaceCamera = CreateSpaceCamera();
@@ -103,9 +104,9 @@ public class CameraManager : MonoBehaviour
         {
             Debug.Log("[CameraManager] Reusing existing Space Camera");
         }
-        
+
         await WaitForShipController();
-        
+
         ActivateSpaceCamera();
 
         isInitializedForCurrentScene = true;
@@ -117,18 +118,18 @@ public class CameraManager : MonoBehaviour
         GameObject camObj = new GameObject("SpaceCamera_Runtime");
         camObj.transform.SetParent(transform);
         camObj.transform.position = new Vector3(0, 0, -10f);
-        
+
         var vcam = camObj.AddComponent<CinemachineCamera>();
-        
+
         vcam.Lens.OrthographicSize = spaceZoomDefault;
         vcam.Lens.NearClipPlane = -100f;
         vcam.Lens.FarClipPlane = 100f;
-        
+
         var composer = camObj.AddComponent<CinemachinePositionComposer>();
         composer.TargetOffset = Vector3.zero;
-        composer.Damping = new Vector3(1f, 1f, 0f); // X, Y damping
+        composer.Damping = new Vector3(1f, 1f, 0f);
         composer.CameraDistance = 10f;
-        
+
         vcam.Priority.Value = 20;
         vcam.Priority.Enabled = false;
 
@@ -160,14 +161,14 @@ public class CameraManager : MonoBehaviour
         Debug.LogError("[CameraManager] ShipController NOT FOUND after 5 seconds!");
     }
 
-    private void ActivateSpaceCamera()
+    private async Task ActivateSpaceCamera()
     {
         if (spaceCamera == null)
         {
             Debug.LogError("[CameraManager] Cannot activate Space Camera - it's null!");
             return;
         }
-        
+
         if (spaceTarget != null)
         {
             spaceCamera.Follow = spaceTarget;
@@ -178,11 +179,11 @@ public class CameraManager : MonoBehaviour
         {
             Debug.LogError("[CameraManager] Cannot set target - spaceTarget is null!");
         }
-        
+
         spaceCamera.gameObject.SetActive(true);
         spaceCamera.Priority.Value = 20;
         spaceCamera.Priority.Enabled = true;
-        
+
         if (planetCamera != null)
         {
             planetCamera.gameObject.SetActive(false);
@@ -190,16 +191,28 @@ public class CameraManager : MonoBehaviour
         }
 
         currentCamera = spaceCamera;
-        
+
+        if (cinemachineBrain != null)
+        {
+            cinemachineBrain.enabled = false;
+            cinemachineBrain.enabled = true;
+
+            Debug.Log("[CameraManager] CinemachineBrain forced refresh");
+        }
+
+        await UniTask.DelayFrame(1);
+
         Debug.Log($"[CameraManager] Space Camera ACTIVATED:");
         Debug.Log($"  - Priority: {spaceCamera.Priority.Value}, Enabled: {spaceCamera.Priority.Enabled}");
         Debug.Log($"  - Follow: {spaceCamera.Follow?.name}, LookAt: {spaceCamera.LookAt?.name}");
         Debug.Log($"  - Camera Position: {spaceCamera.transform.position}");
         Debug.Log($"  - Active: {spaceCamera.gameObject.activeSelf}");
-        
+
         if (cinemachineBrain != null)
         {
-            Debug.Log($"  - CinemachineBrain Active Camera: {cinemachineBrain.ActiveVirtualCamera?.Name}");
+            var activeCamera = cinemachineBrain.ActiveVirtualCamera;
+            Debug.Log($"  - CinemachineBrain Active Camera: {activeCamera?.Name ?? "NULL"}");
+            Debug.Log($"  - Is Active Camera our SpaceCamera: {activeCamera == spaceCamera}");
         }
     }
 
@@ -210,16 +223,16 @@ public class CameraManager : MonoBehaviour
     private async UniTaskVoid InitializeForPlanetExploration()
     {
         Debug.Log("[CameraManager] Initializing for Planet Exploration...");
-        
+
         await WaitForMainCamera();
 
         if (planetCamera == null)
         {
             planetCamera = CreatePlanetCamera();
         }
-        
+
         await WaitForPlayerController();
-        
+
         ActivatePlanetCamera();
 
         isInitializedForCurrentScene = true;
@@ -231,16 +244,16 @@ public class CameraManager : MonoBehaviour
         GameObject camObj = new GameObject("PlanetCamera_Runtime");
         camObj.transform.SetParent(transform);
         camObj.transform.position = new Vector3(0, 0, -10f);
-        
+
         var vcam = camObj.AddComponent<CinemachineCamera>();
-        
+
         vcam.Lens.OrthographicSize = planetZoomDefault;
-        
+
         var composer = camObj.AddComponent<CinemachinePositionComposer>();
         composer.TargetOffset = Vector3.zero;
         composer.Damping = new Vector3(1f, 1f, 0f);
         composer.CameraDistance = 10f;
-        
+
         vcam.Priority.Value = 20;
         vcam.Priority.Enabled = false;
 
@@ -279,18 +292,18 @@ public class CameraManager : MonoBehaviour
             Debug.LogError("[CameraManager] Cannot activate Planet Camera - it's null!");
             return;
         }
-        
+
         if (planetTarget != null)
         {
             planetCamera.Follow = planetTarget;
             planetCamera.LookAt = planetTarget;
             Debug.Log($"[CameraManager] Planet Camera target set to: {planetTarget.name}");
         }
-        
+
         planetCamera.gameObject.SetActive(true);
         planetCamera.Priority.Value = 20;
         planetCamera.Priority.Enabled = true;
-        
+
         if (spaceCamera != null)
         {
             spaceCamera.gameObject.SetActive(false);
@@ -324,12 +337,12 @@ public class CameraManager : MonoBehaviour
                     Debug.Log($"[CameraManager] CinemachineBrain Update Method: {cinemachineBrain.UpdateMethod}");
                     return;
                 }
-                
+
                 Debug.LogWarning("[CameraManager] CinemachineBrain not found, adding it...");
                 cinemachineBrain = mainCamera.gameObject.AddComponent<CinemachineBrain>();
-                
+
                 await UniTask.Delay(100);
-                
+
                 Debug.Log("[CameraManager] CinemachineBrain added successfully");
                 return;
             }
@@ -365,7 +378,7 @@ public class CameraManager : MonoBehaviour
     #endregion
 
     #region Public API
-    
+
     public void SetSpaceZoom(float zoom)
     {
         if (spaceCamera != null)
@@ -373,7 +386,7 @@ public class CameraManager : MonoBehaviour
             spaceCamera.Lens.OrthographicSize = Mathf.Clamp(zoom, spaceZoomMin, spaceZoomMax);
         }
     }
-    
+
     public void SetPlanetZoom(float zoom)
     {
         if (planetCamera != null)
@@ -381,7 +394,7 @@ public class CameraManager : MonoBehaviour
             planetCamera.Lens.OrthographicSize = Mathf.Clamp(zoom, planetZoomMin, planetZoomMax);
         }
     }
-    
+
     public void SetSpaceTarget(Transform target)
     {
         spaceTarget = target;
@@ -392,7 +405,7 @@ public class CameraManager : MonoBehaviour
             Debug.Log($"[CameraManager] Space target updated to: {target?.name}");
         }
     }
-    
+
     public void SetPlanetTarget(Transform target)
     {
         planetTarget = target;
