@@ -146,6 +146,7 @@ public class PlanetTestGenerator : MonoBehaviour
         }
     }
 
+    /*
     #region  Update avec Input.GetKeyDown (fallback si Input System ne marche pas)
     private void Update()
     {
@@ -169,4 +170,5 @@ public class PlanetTestGenerator : MonoBehaviour
         }
     }
     #endregion
+    */
 }
