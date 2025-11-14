@@ -20,6 +20,9 @@ public class PlanetGenerator : MonoBehaviour
     [Header("Decoration Generator")]
     [SerializeField] private DecorationGenerator decorationGenerator;  
     
+    [Header("Parallax System")]
+    [SerializeField] private SimpleParallaxSwitcher parallaxSwitcher;
+    
     [Header("Tileset Configs")]
     [SerializeField] private PlanetTilesetConfig aquaticTileset;
     [SerializeField] private PlanetTilesetConfig desertTileset;
@@ -79,7 +82,7 @@ public class PlanetGenerator : MonoBehaviour
         PlanetData testPlanet = new PlanetData
         {
             planetName = "TestWorld",
-            planetType = PlanetType.Forest,
+            planetType = PlanetType.Desert,
             planetSeed = UnityEngine.Random.Range(0, int.MaxValue),
             size = PlanetSize.Medium
         };
@@ -121,8 +124,7 @@ public class PlanetGenerator : MonoBehaviour
         isGenerated = false;
     
         OnGenerationStarted?.Invoke(currentPlanet);
-    
-        // Crée un CancellationTokenSource pour pouvoir annuler
+        
         var cts = new System.Threading.CancellationTokenSource();
     
         try
@@ -142,7 +144,6 @@ public class PlanetGenerator : MonoBehaviour
             await GenerateTerrain();
             OnGenerationProgress?.Invoke(0.7f);
             
-            // CORRECTION : Passe le token ici
             if (decorationGenerator != null)
             {
                 Debug.Log("Generating decorations...");
@@ -251,6 +252,11 @@ public class PlanetGenerator : MonoBehaviour
         if (currentPlanet != null)
         {
             currentPlanet.hasBeenVisited = true;
+        }
+        
+        if (parallaxSwitcher != null)
+        {
+            parallaxSwitcher.ActivateParallaxForPlanet(currentPlanet.planetType);
         }
     }
 
