@@ -87,22 +87,6 @@ public class SaveManager : MonoBehaviour
                 saveData.playerData = playerData;
             }
 
-            if (ShipStats.Instance != null)
-            {
-                saveData.shipSpeedLevel = ShipStats.Instance.SpeedLevel;
-                saveData.shipStorageLevel = ShipStats.Instance.StorageLevel;
-                saveData.shipScannerLevel = ShipStats.Instance.ScannerLevel;
-            }
-
-            if (InventorySystem.Instance != null)
-            {
-                saveData.inventoryData = InventorySystem.Instance.GetSaveData();
-            }
-
-            if (QuestManager.Instance != null)
-            {
-                saveData.questData = QuestManager.Instance.GetSaveData();
-            }
 
             if (GameManager.Instance != null)
             {
@@ -149,23 +133,6 @@ public class SaveManager : MonoBehaviour
             if (PlayerPreferences.Instance != null && saveData.playerData != null)
             {
                 PlayerPreferences.Instance.LoadData(saveData.playerData);
-            }
-
-            if (ShipStats.Instance != null)
-            {
-                ShipStats.Instance.SpeedLevel = saveData.shipSpeedLevel;
-                ShipStats.Instance.StorageLevel = saveData.shipStorageLevel;
-                ShipStats.Instance.ScannerLevel = saveData.shipScannerLevel;
-            }
-
-            if (InventorySystem.Instance != null && saveData.inventoryData != null)
-            {
-                InventorySystem.Instance.LoadInventory(saveData.inventoryData);
-            }
-
-            if (QuestManager.Instance != null && saveData.questData != null)
-            {
-                QuestManager.Instance.LoadQuests(saveData.questData);
             }
 
             currentSaveFile = fileName;

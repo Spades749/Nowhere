@@ -47,44 +47,4 @@ public class TerrainModifier : MonoBehaviour
             }
         }
     }
-
-    public void MineTile(Vector2 worldPosition)
-    {
-        if (PlanetGenerator.Instance == null)
-            return;
-
-        Vector2Int gridPos = PlanetGenerator.Instance.WorldToGridPosition(worldPosition);
-
-        if (PlanetGenerator.Instance.IsValidCoordinate(gridPos.x, gridPos.y))
-        {
-            TileType tileType = PlanetGenerator.Instance.GetTileAt(gridPos.x, gridPos.y);
-
-            if (tileType != TileType.Air)
-            {
-                PlanetGenerator.Instance.AddTileToGrid(gridPos.x, gridPos.y, TileType.Air);
-
-                string resourceId = GetResourceFromTile(tileType);
-                if (InventorySystem.Instance != null && !string.IsNullOrEmpty(resourceId))
-                {
-                    InventorySystem.Instance.AddItem(resourceId, 1);
-                }
-
-                Debug.Log($"Mined {tileType} at {gridPos}");
-            }
-        }
-    }
-
-    private string GetResourceFromTile(TileType tileType)
-    {
-        return tileType switch
-        {
-            TileType.Stone => "Stone",
-            TileType.IronOre => "Iron Ore",
-            TileType.GoldOre => "Gold Ore",
-            TileType.Coal => "Coal",
-            TileType.Dirt => "Dirt",
-            TileType.Sand => "Sand",
-            _ => null
-        };
-    }
 }
